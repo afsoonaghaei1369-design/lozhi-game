@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بازی آموزشی سه‌بعدی مساحت لوزی | پایه پنجم ابتدایی</title>
+  <!-- فونت وزیرمتن برای خوانایی و زیبایی فارسی -->
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- آیکون‌های FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- کتابخانه Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- کتابخانه Three.js برای رندرینگ سه‌بعدی واقعی -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- کتابخانه Chart.js برای رسم نمودار پیشرفت -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background: radial-gradient(circle at top right, #0f172a, #1e1b4b, #090d16);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    /* انیمیشن‌های سه‌بعدی و شناور */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
+      50% { box-shadow: 0 0 30px rgba(245, 158, 11, 0.85); }
+    }
+    .animate-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+    .star-glow {
+      animation: pulseGlow 2s infinite;
+      border: 2px solid #fbbf24 !important;
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.85), rgba(180, 83, 9, 0.9)) !important;
+    }
+    /* افکت شیشه‌ای مدرن */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .glass-card-light {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card-light:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: #38bdf8;
+      box-shadow: 0 12px 25px rgba(56, 189, 248, 0.25);
+    }
+    /* دکمه‌های سه‌بعدی بازی */
+    .btn-3d {
+      transition: all 0.15s ease;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    /* بوم سه‌بعدی بازی‌ها */
+    #three-canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 1rem;
+    }
+    /* اسکرول‌بار سفارشی چت‌بات */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #0d9488;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="selection:bg-amber-500 selection:text-slate-900">
+
+  <!-- نوار بالایی ثابت (کنترل موسیقی ایرانی، نام دانش‌آموز و ناوبری) -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-700/60 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <!-- عنوان و مشخصات طراح -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg transform rotate-45">
+          <i class="fa-solid fa-gem text-slate-900 text-lg -rotate-45"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold text-amber-400 leading-tight">
+            ماجراجویی سه‌بعدی مساحت لوزی
+          </h1>
+          <p class="text-xs text-slate-300">
+            طراح: <span class="text-teal-300 font-bold">خانم افسون آقایی</span> | دبستان پسرانه نخبگان بابلسر
+          </p>
+        </div>
+      </div>
+
+      <!-- اطلاعات دانش‌آموز و کنترل موسیقی سنتی ایرانی -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div id="header-student-badge" class="hidden items-center gap-2 bg-slate-800/90 border border-teal-500/40 px-3 py-1.5 rounded-xl text-xs sm:text-sm">
+          <i class="fa-solid fa-user-graduate text-teal-400"></i>
+          <span id="header-student-name" class="font-bold text-white">دانش‌آموز</span>
+          <span class="text-slate-400">|</span>
+          <span class="text-amber-400 font-extrabold"><span id="header-total-score">0</span> امتیاز</span>
+        </div>
+
+        <!-- دکمه‌های پخش آهنگ دلنشین ایرانی -->
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-amber-500/30 p-1.5 rounded-xl">
+          <button onclick="togglePersianMusic()" id="music-toggle-btn" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+            <i id="music-icon" class="fa-solid fa-volume-xmark"></i>
+            <span id="music-status-text">پخش نوای ایرانی</span>
+          </button>
+          <button onclick="switchPersianMelody()" title="تغییر دستگاه موسیقی ایرانی" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 text-xs sm:text-sm font-bold flex items-center gap-1 transition">
+            <i class="fa-solid fa-music"></i>
+            <span id="melody-name-badge" class="hidden md:inline">دستگاه اصفهان</span>
+          </button>
+          <span id="music-beat-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-transform duration-150" title="نشانگر ضرباهنگ ایرانی"></span>
+        </div>
+
+        <button id="btn-home-menu" onclick="returnToHub()" class="hidden px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold items-center gap-1.5 transition">
+          <i class="fa-solid fa-grid-2"></i>
+          <span>منوی بازی‌ها</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- کانتینر اصلی صفحات -->
+  <main class="max-w-7xl mx-auto px-4 py-6 pb-24">
+
+    <!-- ==================== صفحه ۱: خوش‌آمدگویی و ورود نام دانش‌آموز ==================== -->
+    <section id="screen-welcome" class="min-h-[80vh] flex flex-col items-center justify-center">
+      <div class="glass-panel rounded-3xl p-6 sm:p-10 max-w-3xl w-full text-center relative overflow-hidden">
+        <!-- تزئین هندسی لوزی -->
+        <div class="w-24 h-24 mx-auto mb-6 bg-gradient-to-tr from-teal-400 via-emerald-500 to-amber-400 rounded-2xl rotate-45 flex items-center justify-center shadow-2xl animate-float">
+          <div class="-rotate-45 text-slate-950 font-black text-center leading-tight">
+            <div class="text-xs">ریاضی</div>
+            <div class="text-xl">پنجم</div>
+          </div>
+        </div>
+
+        <span class="inline-block px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-bold mb-4">
+          آموزش تعاملی و سه‌بعدی ریاضی پایه پنجم ابتدایی
+        </span>
+
+        <h2 class="text-3xl sm:text-5xl font-black text-white mb-4 leading-tight">
+          سرزمین شگفت‌انگیز <span class="text-transparent bg-clip-text bg-gradient-to-l from-amber-400 to-teal-300">مساحت لوزی</span>
+        </h2>
+
+        <!-- باکس مشخصات طراح و مدرسه -->
+        <div class="bg-slate-900/90 border border-teal-500/40 rounded-2xl p-4 sm:p-5 mb-7 shadow-inner">
+          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-sm sm:text-base font-bold text-slate-200">
+            <span class="flex items-center gap-1.5 text-amber-400">
+              <i class="fa-solid fa-chalkboard-user"></i>
+              طراح: خانم افسون آقایی
+            </span>
+            <span class="hidden sm:inline text-slate-600">|</span>
+            <span class="flex items-center gap-1.5 text-teal-300">
+              <i class="fa-solid fa-school"></i>
+              دبستان پسرانه نخبگان
+            </span>
+            <span class="hidden sm:inline text-slate-600">|</span>
+            <span class="flex items-center gap-1.5 text-sky-300">
+              <i class="fa-solid fa-book-open"></i>
+              پایه پنجم ابتدایی
+            </span>
+            <span class="hidden sm:inline text-slate-600">|</span>
+            <span class="flex items-center gap-1.5 text-rose-300">
+              <i class="fa-solid fa-location-dot"></i>
+              شهرستان بابلسر
+            </span>
+          </div>
+        </div>
+
+        <!-- فرم ورود نام و نام خانوادگی دانش‌آموز -->
+        <div class="max-w-md mx-auto space-y-4">
+          <div class="text-right">
+            <label for="student-fullname-input" class="block text-sm font-bold text-slate-300 mb-2">
+              <i class="fa-solid fa-pen-nib text-amber-400 ml-1"></i>
+              نام و نام خانوادگی دانش‌آموز عزیز:
+            </label>
+            <input
+              type="text"
+              id="student-fullname-input"
+              placeholder="مثال: امیرعلی محمدی"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-800/95 border-2 border-slate-600 focus:border-amber-400 focus:outline-none text-white text-base sm:text-lg font-bold text-center placeholder:text-slate-500 transition"
+              onkeypress="if(event.key === 'Enter') startAdventure()"
+            />
+            <p id="name-error-msg" class="hidden text-rose-400 text-xs font-bold mt-2 text-center">
+              لطفاً ابتدا نام و نام خانوادگی خود را وارد کنید تا کارنامه شما ثبت شود!
+            </p>
+          </div>
+
+          <button
+            onclick="startAdventure()"
+            class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-l from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-lg sm:text-xl flex items-center justify-center gap-3 cursor-pointer"
+          >
+            <span>ورود به دنیای بازی‌های سه‌بعدی</span>
+            <i class="fa-solid fa-rocket"></i>
+          </button>
+        </div>
+
+        <!-- معرفی کوتاه ویژگی‌ها -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8 pt-6 border-t border-slate-700/60 text-xs sm:text-sm">
+          <div class="bg-slate-800/60 p-3 rounded-xl">
+            <i class="fa-solid fa-cube text-teal-400 text-lg mb-1"></i>
+            <div class="font-bold">۳ بازی سه‌بعدی</div>
+          </div>
+          <div class="bg-slate-800/60 p-3 rounded-xl">
+            <i class="fa-solid fa-star text-amber-400 text-lg mb-1"></i>
+            <div class="font-bold">سوالات ستاره‌دار</div>
+          </div>
+          <div class="bg-slate-800/60 p-3 rounded-xl">
+            <i class="fa-solid fa-robot text-sky-400 text-lg mb-1"></i>
+            <div class="font-bold">چت‌بات معلم‌یار</div>
+          </div>
+          <div class="bg-slate-800/60 p-3 rounded-xl">
+            <i class="fa-solid fa-chart-column text-rose-400 text-lg mb-1"></i>
+            <div class="font-bold">نمودار و کارنامه</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۲: هاب انتخاب سه بازی سه‌بعدی ==================== -->
+    <section id="screen-hub" class="hidden space-y-6">
+      <!-- کارت خوش‌آمدگویی و مرور سریع فرمول -->
+      <div class="glass-panel rounded-3xl p-6 flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div class="space-y-2 text-center lg:text-right">
+          <h2 class="text-2xl sm:text-3xl font-black text-white">
+            سلام <span id="hub-student-name" class="text-amber-400">قهرمان ریاضی</span>! آماده چالش هستی؟
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl">
+            هر بازی دارای <span class="text-teal-300 font-bold">۱۰ سوال</span> (۹ سوال آموزشی + <span class="text-amber-400 font-bold">۱ سوال ستاره‌دار ⭐ سطح بالا</span>) است. هر سه بازی را کامل کن تا نمودار پیشرفت و کارنامه نهایی‌ات آماده شود!
+          </p>
+        </div>
+
+        <!-- یادآور فرمول طلایی مساحت لوزی -->
+        <div class="bg-gradient-to-br from-teal-900/90 to-slate-900 border-2 border-teal-400/50 rounded-2xl p-4 text-center shrink-0 shadow-lg">
+          <div class="text-xs text-teal-300 font-bold mb-1">فرمول طلایی مساحت لوزی</div>
+          <div class="text-base sm:text-lg font-black text-white">
+            مساحت لوزی = (قطر بزرگ × قطر کوچک) ÷ ۲
+          </div>
+        </div>
+      </div>
+
+      <!-- کارت‌های سه بازی مختلف -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- بازی ۱: ترکاندن بادکنک‌های سه‌بعدی -->
+        <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between border-t-4 border-sky-400 relative overflow-hidden group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold">مرحله اول (۱۰ سوال)</span>
+              <span id="status-game-1" class="px-3 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-bold">شروع نشده</span>
+            </div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-3xl text-white mb-4 shadow-lg group-hover:scale-110 transition">
+              🎈
+            </div>
+            <h3 class="text-2xl font-black text-white mb-2">۱. ترکاندن بادکنک‌های سه‌بعدی</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-4">
+              بادکنک‌های رنگارنگ سه‌بعدی در آسمان شناورند! مساحت لوزی یا قطر مجهول را حساب کن و بادکنک دارای پاسخ درست را بترکان.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-xs font-bold text-slate-400 bg-slate-900/70 p-2.5 rounded-xl">
+              <span>امتیاز کسب‌شده: <b id="score-card-1" class="text-sky-400">0</b> از 110</span>
+              <span>سوال ستاره‌دار: <b id="star-card-1" class="text-amber-400">⏳</b></span>
+            </div>
+            <button onclick="launchGame(1)" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-base flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-play"></i>
+              <span>شروع بازی بادکنک‌ها</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- بازی ۲: مارپله سه‌بعدی ریاضی -->
+        <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between border-t-4 border-emerald-400 relative overflow-hidden group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">مرحله دوم (۱۰ سوال)</span>
+              <span id="status-game-2" class="px-3 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-bold">شروع نشده</span>
+            </div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-3xl text-white mb-4 shadow-lg group-hover:scale-110 transition">
+              🎲
+            </div>
+            <h3 class="text-2xl font-black text-white mb-2">۲. مارپله سه‌بعدی ریاضی</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-4">
+              روی صفحه مارپله سه‌بعدی حرکت کن! با پاسخ صحیح به سوالات مساحت لوزی، از نردبان‌های افتخار بالا برو و از مارها فرار کن.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-xs font-bold text-slate-400 bg-slate-900/70 p-2.5 rounded-xl">
+              <span>امتیاز کسب‌شده: <b id="score-card-2" class="text-emerald-400">0</b> از 110</span>
+              <span>سوال ستاره‌دار: <b id="star-card-2" class="text-amber-400">⏳</b></span>
+            </div>
+            <button onclick="launchGame(2)" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-base flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-dice"></i>
+              <span>شروع بازی مارپله</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- بازی ۳: ماشین‌بازی مسابقه‌ای سه‌بعدی -->
+        <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between border-t-4 border-rose-400 relative overflow-hidden group">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-bold">مرحله سوم (۱۰ سوال)</span>
+              <span id="status-game-3" class="px-3 py-1 rounded-full bg-slate-800 text-slate-400 text-xs font-bold">شروع نشده</span>
+            </div>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-600 flex items-center justify-center text-3xl text-white mb-4 shadow-lg group-hover:scale-110 transition">
+              🏎️
+            </div>
+            <h3 class="text-2xl font-black text-white mb-2">۳. ماشین‌بازی مسابقه‌ای سه‌بعدی</h3>
+            <p class="text-slate-300 text-sm leading-relaxed mb-4">
+              در بزرگراه سه‌بعدی با سرعت بران! دروازه دارای پاسخ صحیح مساحت لوزی را انتخاب کن و ماشین را به سمت آن هدایت کن.
+            </p>
+          </div>
+          <div class="space-y-3">
+            <div class="flex justify-between text-xs font-bold text-slate-400 bg-slate-900/70 p-2.5 rounded-xl">
+              <span>امتیاز کسب‌شده: <b id="score-card-3" class="text-rose-400">0</b> از 110</span>
+              <span>سوال ستاره‌دار: <b id="star-card-3" class="text-amber-400">⏳</b></span>
+            </div>
+            <button onclick="launchGame(3)" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-l from-rose-500 to-orange-600 hover:from-rose-400 hover:to-orange-500 text-white font-black text-base flex items-center justify-center gap-2 cursor-pointer">
+              <i class="fa-solid fa-flag-checkered"></i>
+              <span>شروع مسابقه ماشین‌سواری</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- دکمه مشاهده کارنامه و نمودار پیشرفت نهایی -->
+      <div class="glass-panel rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 border border-amber-500/40">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-2xl text-amber-400">
+            <i class="fa-solid fa-chart-pie"></i>
+          </div>
+          <div>
+            <h4 class="text-lg font-black text-white">کارنامه هوشمند و نمودار پیشرفت</h4>
+            <p class="text-xs sm:text-sm text-slate-300">پس از انجام بازی‌ها، نمودار عملکرد خود را ببینید و فایل کارنامه را دانلود کنید.</p>
+          </div>
+        </div>
+        <button onclick="showReportScreen()" class="btn-3d px-6 py-3.5 rounded-2xl bg-gradient-to-l from-amber-400 to-amber-600 text-slate-950 font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer shrink-0">
+          <i class="fa-solid fa-file-certificate"></i>
+          <span>مشاهده نمودار پیشرفت و دانلود کارنامه</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۳: محیط اجرای بازی‌های سه‌بعدی ==================== -->
+    <section id="screen-gameplay" class="hidden space-y-4">
+      <!-- نوار وضعیت بالای بازی -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="gp-game-badge" class="px-3.5 py-1.5 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 font-extrabold text-sm">
+            بازی اول
+          </span>
+          <span class="text-sm sm:text-base font-bold text-slate-200">
+            سوال <span id="gp-q-number" class="text-amber-400 text-lg font-black">۱</span> از ۱۰
+          </span>
+          <span id="gp-star-badge" class="hidden px-3 py-1 rounded-full bg-amber-500 text-slate-950 text-xs font-black items-center gap-1 animate-bounce">
+            <i class="fa-solid fa-star"></i> سوال ستاره‌دار ویژه (۲۰ امتیاز)
+          </span>
+        </div>
+
+        <!-- نوار پیشرفت سوال‌ها -->
+        <div class="flex items-center gap-1.5" id="gp-progress-dots"></div>
+
+        <div class="flex items-center gap-3">
+          <div class="bg-slate-900/90 px-4 py-1.5 rounded-xl border border-slate-700 text-sm font-bold">
+            امتیاز این بازی: <span id="gp-current-score" class="text-emerald-400 font-black text-base">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- بدنه اصلی بازی: ستون سوال و رسم لوزی + صحنه سه‌بعدی Three.js -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- ستون راست (۵ ستون): صورت سوال، شکل هندسی دقیق لوزی و گزینه‌ها -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-5 flex flex-col justify-between space-y-4" id="question-panel-box">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-400" id="q-type-label">محاسبه مساحت لوزی</span>
+              <button onclick="openChatbotWithHint()" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition cursor-pointer">
+                <i class="fa-solid fa-lightbulb"></i> راهنمایی از ربات
+              </button>
+            </div>
+
+            <!-- متن سوال -->
+            <h3 id="gp-question-text" class="text-lg sm:text-xl font-extrabold text-white leading-relaxed mb-3">
+              در حال بارگذاری سوال...
+            </h3>
+
+            <!-- رسم SVG دقیق لوزی با نمایش اندازه‌های قطر بزرگ و قطر کوچک -->
+            <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3 flex flex-col items-center justify-center relative">
+              <svg id="rhombus-diagram-svg" width="280" height="175" viewBox="0 0 280 175" class="max-w-full h-auto">
+                <!-- شکل لوزی و خطوط قطر توسط جاوااسکریپت رسم می‌شود -->
+              </svg>
+              <div class="flex items-center gap-4 text-xs mt-1">
+                <span class="flex items-center gap-1 text-amber-400 font-bold">
+                  <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> قطر بزرگ
+                </span>
+                <span class="flex items-center gap-1 text-teal-300 font-bold">
+                  <span class="w-3 h-0.5 bg-teal-300 inline-block"></span> قطر کوچک
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- گزینه‌های چهارگانه (همچنین قابل کلیک در کنار تعامل مستقیم با اشیاء سه‌بعدی) -->
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold text-slate-400" id="interaction-instruction">
+              روی گزینه صحیح کلیک کنید یا مستقیماً شیء سه‌بعدی مربوطه را انتخاب نمایید:
+            </div>
+            <div id="gp-options-grid" class="grid grid-cols-2 gap-2.5">
+              <!-- دکمه‌های گزینه توسط JS ساخته می‌شوند -->
+            </div>
+          </div>
+
+          <!-- جعبه بازخورد فوری و دکمه سوال بعدی -->
+          <div id="gp-feedback-box" class="hidden rounded-2xl p-3.5 text-sm font-bold flex flex-col gap-2">
+            <div id="gp-feedback-text"></div>
+            <button id="gp-next-btn" onclick="nextQuestion()" class="btn-3d w-full py-2.5 rounded-xl bg-white text-slate-950 font-black text-sm flex items-center justify-center gap-2 cursor-pointer">
+              <span>سوال بعدی</span>
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ستون چپ (۷ ستون): صحنه سه‌بعدی تعاملی Three.js -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-3 flex flex-col relative min-h-[430px] sm:min-h-[500px]">
+          <div class="flex items-center justify-between px-2 pb-2 text-xs text-slate-300">
+            <span id="three-scene-title" class="font-bold text-sky-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-cube"></i> نمای سه‌بعدی تعاملی
+            </span>
+            <div class="flex items-center gap-2">
+              <button id="board-cam-toggle-btn" onclick="toggleBoardCameraMode()" class="hidden px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold transition cursor-pointer">
+                <i class="fa-solid fa-video"></i> <span id="board-cam-label">نمای دنبال‌کننده مهره</span>
+              </button>
+              <span id="three-scene-hint" class="text-slate-400 hidden sm:inline">
+                با ماوس یا لمس روی اشیاء سه‌بعدی کلیک کنید
+              </span>
+            </div>
+          </div>
+
+          <!-- کانتینر بوم Three.js -->
+          <div id="three-canvas-container" class="flex-grow w-full h-full rounded-2xl overflow-hidden relative bg-slate-950 cursor-pointer">
+            <!-- بوم WebGL اینجا تزریق می‌شود -->
+          </div>
+
+          <!-- کنترل‌های اختصاصی ماشین‌بازی (در بازی سوم ظاهر می‌شود) -->
+          <div id="car-controls-bar" class="hidden mt-3 grid-cols-4 gap-2">
+            <button onclick="steerCarToLane(0)" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600 text-white font-black text-sm border border-slate-600 cursor-pointer">
+              لاین ۱ (<span id="lane-val-0">-</span>)
+            </button>
+            <button onclick="steerCarToLane(1)" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600 text-white font-black text-sm border border-slate-600 cursor-pointer">
+              لاین ۲ (<span id="lane-val-1">-</span>)
+            </button>
+            <button onclick="steerCarToLane(2)" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600 text-white font-black text-sm border border-slate-600 cursor-pointer">
+              لاین ۳ (<span id="lane-val-2">-</span>)
+            </button>
+            <button onclick="steerCarToLane(3)" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-sky-600 text-white font-black text-sm border border-slate-600 cursor-pointer">
+              لاین ۴ (<span id="lane-val-3">-</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== صفحه ۴: نمودار پیشرفت و فایل خروجی کارنامه ==================== -->
+    <section id="screen-report" class="hidden space-y-6">
+      <div class="glass-panel rounded-3xl p-6 sm:p-8" id="printable-report-area">
+        <!-- سربرگ رسمی کارنامه -->
+        <div class="border-b border-slate-700 pb-6 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="text-center md:text-right space-y-1">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold">
+              کارنامه جامع ارزشیابی هوشمند ریاضی پایه پنجم
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mt-2">
+              گزارش عملکرد: <span id="rep-student-name" class="text-teal-300">دانش‌آموز</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              طراح و معلم مربوطه: <b class="text-amber-400">خانم افسون آقایی</b> | دبستان پسرانه نخبگان شهرستان بابلسر
+            </p>
+          </div>
+
+          <div class="flex items-center gap-4 bg-slate-900/90 border border-amber-500/40 px-6 py-4 rounded-2xl">
+            <div class="text-center">
+              <div class="text-xs text-slate-400 font-bold">امتیاز کل</div>
+              <div class="text-3xl font-black text-amber-400"><span id="rep-total-score">0</span> <span class="text-sm text-slate-400">/ 330</span></div>
+            </div>
+            <div class="h-10 w-px bg-slate-700"></div>
+            <div class="text-center">
+              <div class="text-xs text-slate-400 font-bold">درصد تسلط</div>
+              <div class="text-3xl font-black text-emerald-400"><span id="rep-percentage">0</span>%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- کارت‌های خلاصه عملکرد سه بازی و سوالات ستاره‌دار -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="bg-slate-900/80 border border-sky-500/30 rounded-2xl p-4">
+            <div class="text-xs text-sky-400 font-bold mb-1">🎈 بازی اول: بادکنک‌ها</div>
+            <div class="text-2xl font-black text-white"><span id="rep-g1-score">0</span> <span class="text-xs text-slate-400">امتیاز</span></div>
+            <div class="text-xs text-slate-300 mt-1">پاسخ صحیح: <b id="rep-g1-correct">0</b> از ۱۰</div>
+          </div>
+          <div class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-4">
+            <div class="text-xs text-emerald-400 font-bold mb-1">🎲 بازی دوم: مارپله</div>
+            <div class="text-2xl font-black text-white"><span id="rep-g2-score">0</span> <span class="text-xs text-slate-400">امتیاز</span></div>
+            <div class="text-xs text-slate-300 mt-1">پاسخ صحیح: <b id="rep-g2-correct">0</b> از ۱۰</div>
+          </div>
+          <div class="bg-slate-900/80 border border-rose-500/30 rounded-2xl p-4">
+            <div class="text-xs text-rose-400 font-bold mb-1">🏎️ بازی سوم: ماشین‌بازی</div>
+            <div class="text-2xl font-black text-white"><span id="rep-g3-score">0</span> <span class="text-xs text-slate-400">امتیاز</span></div>
+            <div class="text-xs text-slate-300 mt-1">پاسخ صحیح: <b id="rep-g3-correct">0</b> از ۱۰</div>
+          </div>
+          <div class="bg-gradient-to-br from-amber-900/60 to-slate-900 border border-amber-400/50 rounded-2xl p-4">
+            <div class="text-xs text-amber-300 font-bold mb-1">⭐ سوالات ستاره‌دار سطح بالا</div>
+            <div class="text-2xl font-black text-amber-400"><span id="rep-stars-count">0</span> <span class="text-xs text-slate-300">از ۳ ستاره</span></div>
+            <div class="text-xs text-slate-300 mt-1" id="rep-rank-label">سطح: در حال ارزیابی</div>
+          </div>
+        </div>
+
+        <!-- بخش نمودار پیشرفت (Chart.js) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <div class="bg-slate-900/85 border border-slate-700/80 rounded-2xl p-5">
+            <h3 class="text-base font-extrabold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-chart-bar text-teal-400"></i>
+              نمودار میله‌ای مقایسه امتیاز در سه بازی
+            </h3>
+            <div class="h-64">
+              <canvas id="progressBarChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/85 border border-slate-700/80 rounded-2xl p-5">
+            <h3 class="text-base font-extrabold text-white mb-4 flex items-center gap-2">
+              <i class="fa-solid fa-bullseye text-amber-400"></i>
+              نمودار راداری مهارت‌های هندسی مساحت لوزی
+            </h3>
+            <div class="h-64">
+              <canvas id="skillsRadarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- تحلیل توصیفی معلم‌یار -->
+        <div class="bg-teal-950/50 border border-teal-500/40 rounded-2xl p-5 mb-6">
+          <h4 class="text-base font-black text-teal-300 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-award"></i>
+            ارزیابی توصیفی هوشمند برای دانش‌آموز:
+          </h4>
+          <p id="rep-narrative-feedback" class="text-sm sm:text-base text-slate-200 leading-relaxed">
+            پسر گلم، عملکرد شما در مبحث مساحت لوزی تحلیل شد.
+          </p>
+        </div>
+
+        <!-- دکمه‌های دانلود فایل خروجی و بازگشت -->
+        <div class="flex flex-wrap items-center justify-center gap-4 pt-2">
+          <button onclick="downloadHTMLReport()" class="btn-3d px-6 py-3.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-file-arrow-down"></i>
+            <span>دانلود کارنامه کامل (فایل HTML قابل چاپ)</span>
+          </button>
+
+          <button onclick="downloadCSVReport()" class="btn-3d px-6 py-3.5 rounded-2xl bg-gradient-to-l from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>دانلود فایل اکسل / CSV نمرات</span>
+          </button>
+
+          <button onclick="returnToHub()" class="btn-3d px-6 py-3.5 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>بازگشت به منوی بازی‌ها</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ویجت چت‌بات دستیار هوشمند آموزشی (در تمام مراحل) ==================== -->
+  <div id="chatbot-wrapper" class="fixed bottom-4 left-4 z-50 flex flex-col items-end">
+    <!-- پنجره چت‌بات -->
+    <div id="chatbot-window" class="hidden glass-panel rounded-3xl w-80 sm:w-96 mb-3 overflow-hidden border-2 border-teal-400/50 shadow-2xl flex flex-col">
+      <!-- هدر چت‌بات -->
+      <div class="bg-gradient-to-l from-teal-700 to-slate-900 p-3.5 flex items-center justify-between border-b border-slate-700">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center font-black text-lg shadow">
+            🤖
+          </div>
+          <div>
+            <div class="text-sm font-black text-white">معلم‌یار هوشمند لوزی</div>
+            <div class="text-[11px] text-teal-300">همراه آموزشی کلاس خانم افسون آقایی</div>
+          </div>
+        </div>
+        <button onclick="toggleChatbot()" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-rose-500 text-white flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- پیام‌های چت -->
+      <div id="chatbot-messages" class="p-3.5 h-64 overflow-y-auto space-y-3 text-xs sm:text-sm bg-slate-950/70">
+        <div class="bg-slate-800/95 border border-teal-500/30 rounded-2xl rounded-tr-none p-3 text-slate-100 leading-relaxed">
+          سلام پسر باهوش! 👋 من <b>معلم‌یار هوشمند</b> هستم. هرجا در محاسبه <b>مساحت لوزی</b> یا پیدا کردن <b>قطر مجهول</b> سوال داشتی، از دکمه‌های زیر استفاده کن یا سوالت رو بپرس!
+        </div>
+      </div>
+
+      <!-- دکمه‌های سریع پرسش از چت‌بات -->
+      <div class="p-2.5 bg-slate-900 border-t border-slate-800 flex flex-wrap gap-1.5">
+        <button onclick="askChatbotPreset('formula')" class="px-2.5 py-1 rounded-lg bg-teal-600/30 hover:bg-teal-600/50 border border-teal-500/40 text-teal-200 text-xs font-bold transition cursor-pointer">
+          📐 فرمول مساحت لوزی
+        </button>
+        <button onclick="askChatbotPreset('hint')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/40 border border-amber-400/40 text-amber-200 text-xs font-bold transition cursor-pointer">
+          💡 راهنمای سوال فعلی
+        </button>
+        <button onclick="askChatbotPreset('unknown')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/40 border border-sky-400/40 text-sky-200 text-xs font-bold transition cursor-pointer">
+          🔍 روش یافتن قطر مجهول
+        </button>
+      </div>
+
+      <!-- کادر تایپ پیام دانش‌آموز -->
+      <div class="p-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
+        <input
+          type="text"
+          id="chatbot-input"
+          placeholder="سوالت را اینجا بنویس..."
+          class="flex-grow px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 focus:border-teal-400 focus:outline-none text-white text-xs sm:text-sm"
+          onkeypress="if(event.key === 'Enter') sendUserChatMessage()"
+        />
+        <button onclick="sendUserChatMessage()" class="w-9 h-9 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 flex items-center justify-center font-bold transition cursor-pointer shrink-0">
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- دکمه شناور باز کردن چت‌بات -->
+    <button onclick="toggleChatbot()" class="btn-3d px-4 py-3 rounded-full bg-gradient-to-l from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-950 font-black text-sm flex items-center gap-2 shadow-2xl cursor-pointer">
+      <span class="text-xl">🤖</span>
+      <span>چت‌بات معلم‌یار</span>
+    </button>
+  </div>
+
+  <!-- ==================== اسکریپت کامل منطق بازی، صدا، سه‌بعدی و کارنامه ==================== -->
+  <script>
+    /*************************************************************************
+     * بخش ۱: موتور تولید موسیقی سنتی ایرانی بی‌کلام (Web Audio API)
+     * شامل سه دستگاه دلنشین ایرانی: اصفهان، شور و ماهور با سنتور/تار، پد گرم و ضرب تمبک ملایم
+     *************************************************************************/
+    let audioCtx = null;
+    let masterGain = null;
+    let delayNode = null;
+    let delayFeedback = null;
+    let isMusicPlaying = false;
+    let musicInterval = null;
+    let currentMelodyIndex = 0;
+    let musicStep = 0;
+
+    // دستگاه‌های موسیقی سنتی ایرانی با ملودی اصلی، هارمونی آرپژ و ضرب تمبک (1: دم، 2: بک، 0: سکوت)
+    const persianMelodies = [
+      {
+        name: "دستگاه اصفهان",
+        tempo: 360,
+        notes: [
+          293.66, 349.23, 392.00, 440.00, 466.16, 440.00, 392.00, 349.23,
+          311.13, 349.23, 392.00, 440.00, 554.37, 587.33, 554.37, 466.16,
+          440.00, 392.00, 349.23, 311.13, 293.66, 349.23, 293.66, 0
+        ],
+        harmony: [
+          146.83, 0, 196.00, 0, 220.00, 0, 174.61, 0,
+          155.56, 0, 196.00, 0, 220.00, 0, 293.66, 0,
+          220.00, 0, 174.61, 0, 146.83, 0, 146.83, 0
+        ],
+        tombak: [1, 0, 2, 1, 1, 2, 1, 2, 1, 0, 2, 1, 1, 2, 1, 0, 1, 2, 1, 2, 1, 2, 1, 0]
+      },
+      {
+        name: "دستگاه شور",
+        tempo: 375,
+        notes: [
+          293.66, 320.24, 349.23, 392.00, 440.00, 466.16, 440.00, 392.00,
+          349.23, 392.00, 440.00, 523.25, 466.16, 440.00, 392.00, 349.23,
+          320.24, 349.23, 320.24, 293.66, 261.63, 293.66, 320.24, 293.66
+        ],
+        harmony: [
+          146.83, 0, 174.61, 0, 196.00, 0, 220.00, 0,
+          174.61, 0, 220.00, 0, 233.08, 0, 196.00, 0,
+          160.12, 0, 174.61, 0, 130.81, 0, 146.83, 0
+        ],
+        tombak: [1, 0, 2, 0, 1, 2, 1, 0, 1, 0, 2, 1, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 2, 1]
+      },
+      {
+        name: "دستگاه ماهور",
+        tempo: 350,
+        notes: [
+          261.63, 329.63, 392.00, 523.25, 493.88, 440.00, 392.00, 349.23,
+          329.63, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00,
+          349.23, 329.63, 293.66, 392.00, 329.63, 293.66, 261.63, 0
+        ],
+        harmony: [
+          130.81, 0, 196.00, 0, 261.63, 0, 220.00, 0,
+          164.81, 0, 220.00, 0, 261.63, 0, 196.00, 0,
+          174.61, 0, 164.81, 0, 146.83, 0, 130.81, 0
+        ],
+        tombak: [1, 2, 1, 0, 1, 2, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 2, 1, 1, 2, 1, 0]
+      }
+    ];
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.setValueAtTime(0.85, audioCtx.currentTime);
+
+        // ایجاد پژواک ملایم (Delay/Echo) برای حس فضای دلنشین موسیقی ایرانی
+        delayNode = audioCtx.createDelay(1.0);
+        delayNode.delayTime.setValueAtTime(0.28, audioCtx.currentTime);
+        delayFeedback = audioCtx.createGain();
+        delayFeedback.gain.setValueAtTime(0.24, audioCtx.currentTime);
+
+        const delayFilter = audioCtx.createBiquadFilter();
+        delayFilter.type = 'lowpass';
+        delayFilter.frequency.setValueAtTime(1800, audioCtx.currentTime);
+
+        delayNode.connect(delayFilter);
+        delayFilter.connect(delayFeedback);
+        delayFeedback.connect(delayNode);
+        delayFilter.connect(masterGain);
+
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // نواختن یک نت زهی دلنشین شبیه سنتور/تار با هارمونیک و پژواک ملایم
+    function playPersianPluck(freq, duration = 0.85, volume = 0.14) {
+      if (!audioCtx || !masterGain || freq === 0) return;
+      const now = audioCtx.currentTime;
+
+      const oscFund = audioCtx.createOscillator();
+      const oscHarm = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const env = audioCtx.createGain();
+
+      oscFund.type = 'triangle';
+      oscFund.frequency.setValueAtTime(freq, now);
+
+      oscHarm.type = 'sine';
+      oscHarm.frequency.setValueAtTime(freq * 2, now);
+
+      const harmGain = audioCtx.createGain();
+      harmGain.gain.setValueAtTime(0.22, now);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(freq * 4.5, now);
+      filter.frequency.exponentialRampToValueAtTime(freq * 1.4, now + duration);
+
+      env.gain.setValueAtTime(0.0008, now);
+      env.gain.linearRampToValueAtTime(volume, now + 0.025);
+      env.gain.exponentialRampToValueAtTime(0.0006, now + duration);
+
+      oscFund.connect(filter);
+      oscHarm.connect(harmGain);
+      harmGain.connect(filter);
+      filter.connect(env);
+      env.connect(masterGain);
+      if (delayNode) env.connect(delayNode);
+
+      oscFund.start(now);
+      oscHarm.start(now);
+      oscFund.stop(now + duration + 0.05);
+      oscHarm.stop(now + duration + 0.05);
+    }
+
+    // ضرب ملایم تمبک ایرانی (1 = دم بم، 2 = بک زیر و شفاف)
+    function playSoftTombak(hitType) {
+      if (!audioCtx || !masterGain || hitType === 0) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      if (hitType === 1) {
+        // دم (Dum)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.exponentialRampToValueAtTime(56, now + 0.16);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      } else {
+        // بک (Bak)
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(125, now + 0.09);
+        gain.gain.setValueAtTime(0.075, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      }
+
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+
+    function pulseBeatIndicator(isStrong) {
+      const dot = document.getElementById('music-beat-indicator');
+      if (!dot) return;
+      dot.className = isStrong
+        ? "w-2.5 h-2.5 rounded-full bg-amber-400 scale-125 shadow-md shadow-amber-400/70 transition-transform duration-150"
+        : "w-2.5 h-2.5 rounded-full bg-teal-300 scale-110 transition-transform duration-150";
+      setTimeout(() => {
+        if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-slate-500 scale-100 transition-transform duration-150";
+      }, 150);
+    }
+
+    function togglePersianMusic() {
+      initAudioContext();
+      const btnText = document.getElementById('music-status-text');
+      const icon = document.getElementById('music-icon');
+
+      if (isMusicPlaying) {
+        isMusicPlaying = false;
+        clearInterval(musicInterval);
+        btnText.textContent = "پخش نوای ایرانی";
+        icon.className = "fa-solid fa-volume-xmark";
+      } else {
+        isMusicPlaying = true;
+        btnText.textContent = "قطع صدا";
+        icon.className = "fa-solid fa-volume-high";
+        startMelodyLoop();
+      }
+    }
+
+    function startMelodyLoop() {
+      clearInterval(musicInterval);
+      const melody = persianMelodies[currentMelodyIndex];
+      document.getElementById('melody-name-badge').textContent = melody.name;
+
+      musicInterval = setInterval(() => {
+        if (!isMusicPlaying) return;
+        const idx = musicStep % melody.notes.length;
+        const leadFreq = melody.notes[idx];
+        const harmFreq = melody.harmony[idx];
+        const drumHit = melody.tombak[idx];
+
+        playPersianPluck(leadFreq, (melody.tempo / 1000) * 2.2, 0.13);
+        if (harmFreq > 0) {
+          playPersianPluck(harmFreq, (melody.tempo / 1000) * 3.2, 0.075);
+        }
+        playSoftTombak(drumHit);
+        pulseBeatIndicator(drumHit === 1);
+        musicStep++;
+      }, melody.tempo);
+    }
+
+    function switchPersianMelody() {
+      currentMelodyIndex = (currentMelodyIndex + 1) % persianMelodies.length;
+      document.getElementById('melody-name-badge').textContent = persianMelodies[currentMelodyIndex].name;
+      if (isMusicPlaying) {
+        startMelodyLoop();
+      } else {
+        togglePersianMusic();
+      }
+    }
+
+    // افکت صوتی پاسخ صحیح، غلط و ترکاندن بادکنک
+    function playSfx(type) {
+      try {
+        initAudioContext();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // Do
+          osc.frequency.setValueAtTime(659.25, now + 0.1); // Mi
+          osc.frequency.setValueAtTime(783.99, now + 0.2); // Sol
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now);
+          osc.stop(now + 0.45);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.3);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'pop') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.12);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * بخش ۲: بانک سوالات آموزشی پایه پنجم (۳ بازی × ۱۰ سوال = ۳۰ سوال متنوع)
+     * هر بازی دارای ۹ سوال استاندارد (۱۰ امتیاز) + ۱ سوال ستاره‌دار ⭐ (۲۰ امتیاز)
+     *************************************************************************/
+    const gamesData = {
+      1: {
+        title: "بازی اول: ترکاندن بادکنک‌های سه‌بعدی",
+        badgeColor: "bg-sky-500/20 text-sky-300 border-sky-400/40",
+        questions: [
+          { q: "مساحت لوزی با قطر بزرگ ۶ سانتی‌متر و قطر کوچک ۴ سانتی‌متر چند سانتی‌متر مربع است؟", d1: 6, d2: 4, unit: "سانتی‌متر", ask: "area", options: [12, 24, 10, 20], ans: 12, hint: "ابتدا ۶ را در ۴ ضرب کن (۲۴) و سپس حاصل را بر ۲ تقسیم کن." },
+          { q: "قطر بزرگ یک لوزی ۸ متر و قطر کوچک آن ۵ متر است. مساحت این لوزی چقدر است؟", d1: 8, d2: 5, unit: "متر", ask: "area", options: [40, 20, 13, 18], ans: 20, hint: "مساحت لوزی = (۸ × ۵) ÷ ۲" },
+          { q: "مساحت لوزی با قطرهای ۱۰ سانتی‌متر و ۶ سانتی‌متر را به دست آورید.", d1: 10, d2: 6, unit: "سانتی‌متر", ask: "area", options: [60, 16, 30, 25], ans: 30, hint: "نصف ۱۰ می‌شود ۵؛ حالا ۵ را در ۶ ضرب کن!" },
+          { q: "قطرهای یک بادبادک لوزی‌شکل ۱۲ سانتی‌متر و ۷ سانتی‌متر هستند. مساحت آن چقدر است؟", d1: 12, d2: 7, unit: "سانتی‌متر", ask: "area", options: [42, 84, 19, 36], ans: 42, hint: "(۱۲ × ۷) ÷ ۲ را حساب کن. می‌توانی اول ۱۲ را بر ۲ تقسیم کنی (۶) و در ۷ ضرب کنی." },
+          { q: "مساحت لوزی به قطرهای ۹ متر و ۴ متر برابر است با:", d1: 9, d2: 4, unit: "متر", ask: "area", options: [36, 13, 18, 22], ans: 18, hint: "حاصل‌ضرب ۹ در ۴ می‌شود ۳۶؛ نصف ۳۶ چقدر است؟" },
+          { q: "یک کاشی لوزی‌شکل دارای قطرهای ۱۴ سانتی‌متر و ۸ سانتی‌متر است. مساحت آن چند است؟", d1: 14, d2: 8, unit: "سانتی‌متر", ask: "area", options: [112, 56, 22, 48], ans: 56, hint: "نصف ۱۴ برابر ۷ است. ۷ ضربدر ۸ می‌شود ۵۶." },
+          { q: "اگر قطر بزرگ لوزی ۱۱ سانتی‌متر و قطر کوچک آن ۶ سانتی‌متر باشد، مساحتش چقدر است؟", d1: 11, d2: 6, unit: "سانتی‌متر", ask: "area", options: [33, 66, 17, 30], ans: 33, hint: "۱۱ ضربدر ۶ می‌شود ۶۶، تقسیم بر ۲ برابر ۳۳." },
+          { q: "مساحت لوزی با قطرهای ۱۶ متر و ۵ متر چند متر مربع است؟", d1: 16, d2: 5, unit: "متر", ask: "area", options: [80, 40, 21, 35], ans: 40, hint: "(۱۶ ÷ ۲) × ۵ = ۸ × ۵" },
+          { q: "دو قطر یک لوزی ۲۰ سانتی‌متر و ۹ سانتی‌متر است. مساحت لوزی چقدر است؟", d1: 20, d2: 9, unit: "سانتی‌متر", ask: "area", options: [180, 90, 29, 45], ans: 90, hint: "نصف ۲۰ می‌شود ۱۰؛ ۱۰ ضربدر ۹ مساوی ۹۰ است." },
+          // سوال ۱۰: ستاره‌دار سطح بالا
+          { isStar: true, q: "⭐ سوال ستاره‌دار: مساحت یک لوزی ۴۸ سانتی‌متر مربع و قطر بزرگ آن ۱۲ سانتی‌متر است. اندازه قطر کوچک چقدر است؟", d1: 12, d2: "؟", areaGiven: 48, unit: "سانتی‌متر", ask: "d2", options: [4, 8, 6, 10], ans: 8, hint: "برای پیدا کردن قطر مجهول: ابتدا مساحت را دو برابر کن (۴۸ × ۲ = ۹۶) و سپس بر قطر معلوم (۱۲) تقسیم کن!" }
+        ]
+      },
+      2: {
+        title: "بازی دوم: مارپله سه‌بعدی ریاضی",
+        badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40",
+        questions: [
+          { q: "قطرهای یک لوزی ۶ متر و ۶ متر است (لوزی مربع‌شکل). مساحت آن چقدر است؟", d1: 6, d2: 6, unit: "متر", ask: "area", options: [36, 18, 12, 24], ans: 18, hint: "(۶ × ۶) ÷ ۲ = ۳۶ ÷ ۲" },
+          { q: "مساحت لوزی با قطر بزرگ ۱۰ سانتی‌متر و قطر کوچک ۸ سانتی‌متر چقدر است؟", d1: 10, d2: 8, unit: "سانتی‌متر", ask: "area", options: [40, 80, 18, 32], ans: 40, hint: "۱۰ ضربدر ۸ می‌شود ۸۰؛ نصف آن ۴۰ است." },
+          { q: "قطر بزرگ لوزی ۱۴ متر و قطر کوچک آن ۱۰ متر است. مساحت را حساب کنید.", d1: 14, d2: 10, unit: "متر", ask: "area", options: [140, 70, 24, 60], ans: 70, hint: "(۱۴ × ۱۰) ÷ ۲ = ۱۴۰ ÷ ۲" },
+          { q: "مساحت یک باغچه لوزی‌شکل به قطرهای ۸ متر و ۷ متر چند متر مربع است؟", d1: 8, d2: 7, unit: "متر", ask: "area", options: [56, 28, 15, 30], ans: 28, hint: "نصف ۸ می‌شود ۴؛ ۴ ضربدر ۷ برابر ۲۸ است." },
+          { q: "قطرهای لوزی ۱۸ سانتی‌متر و ۴ سانتی‌متر هستند. مساحت آن چقدر است؟", d1: 18, d2: 4, unit: "سانتی‌متر", ask: "area", options: [36, 72, 22, 44], ans: 36, hint: "۱۸ ضربدر نصف ۴ (یعنی ۲) مساوی ۳۶ است." },
+          { q: "مساحت لوزی با قطرهای ۱۵ سانتی‌متر و ۶ سانتی‌متر را بیابید.", d1: 15, d2: 6, unit: "سانتی‌متر", ask: "area", options: [90, 45, 21, 50], ans: 45, hint: "۱۵ × (۶ ÷ ۲) = ۱۵ × ۳" },
+          { q: "اگر قطر بزرگ لوزی ۱۲ متر و قطر کوچک آن ۹ متر باشد، مساحت چقدر است؟", d1: 12, d2: 9, unit: "متر", ask: "area", options: [108, 54, 21, 48], ans: 54, hint: "(۱۲ ÷ ۲) × ۹ = ۶ × ۹" },
+          { q: "مساحت لوزی با قطرهای ۲۲ سانتی‌متر و ۵ سانتی‌متر چند سانتی‌متر مربع است؟", d1: 22, d2: 5, unit: "سانتی‌متر", ask: "area", options: [110, 55, 27, 65], ans: 55, hint: "نصف ۲۲ می‌شود ۱۱؛ ۱۱ ضربدر ۵ برابر ۵۵." },
+          { q: "قطرهای یک تابلوی لوزی‌شکل ۱۶ سانتی‌متر و ۱۰ سانتی‌متر است. مساحت آن را بیابید.", d1: 16, d2: 10, unit: "سانتی‌متر", ask: "area", options: [160, 80, 26, 70], ans: 80, hint: "۱۶ × ۱۰ = ۱۶۰ و تقسیم بر ۲ می‌شود ۸۰." },
+          // سوال ۱۰: ستاره‌دار سطح بالا
+          { isStar: true, q: "⭐ سوال ستاره‌دار: مساحت یک لوزی ۶۰ متر مربع و قطر کوچک آن ۶ متر است. قطر بزرگ این لوزی چند متر است؟", d1: "؟", d2: 6, areaGiven: 60, unit: "متر", ask: "d1", options: [10, 20, 15, 12], ans: 20, hint: "دقت کن! مساحت (۶۰) را اول ضربدر ۲ کن تا بشود ۱۲۰، بعد ۱۲۰ را بر ۶ تقسیم کن!" }
+        ]
+      },
+      3: {
+        title: "بازی سوم: ماشین‌بازی مسابقه‌ای سه‌بعدی",
+        badgeColor: "bg-rose-500/20 text-rose-300 border-rose-400/40",
+        questions: [
+          { q: "ماشین را به دروازه‌ای ببر که مساحت لوزی به قطرهای ۸ و ۴ سانتی‌متر را نشان می‌دهد:", d1: 8, d2: 4, unit: "سانتی‌متر", ask: "area", options: [32, 16, 12, 20], ans: 16, hint: "(۸ × ۴) ÷ ۲ = ۳۲ ÷ ۲" },
+          { q: "مساحت لوزی با قطر بزرگ ۱۲ متر و قطر کوچک ۵ متر کدام است؟", d1: 12, d2: 5, unit: "متر", ask: "area", options: [30, 60, 17, 25], ans: 30, hint: "نصف ۱۲ می‌شود ۶؛ ۶ ضربدر ۵ مساوی ۳۰." },
+          { q: "دروازه صحیح برای مساحت لوزی به قطرهای ۱۰ و ۹ سانتی‌متر کدام است؟", d1: 10, d2: 9, unit: "سانتی‌متر", ask: "area", options: [90, 45, 19, 40], ans: 45, hint: "(۱۰ ÷ ۲) × ۹ = ۵ × ۹" },
+          { q: "قطرهای یک لوزی ۱۴ سانتی‌متر و ۶ سانتی‌متر است. مساحت آن چقدر است؟", d1: 14, d2: 6, unit: "سانتی‌متر", ask: "area", options: [84, 42, 20, 36], ans: 42, hint: "۱۴ ضربدر ۳ مساوی ۴۲ است." },
+          { q: "مساحت لوزی به قطرهای ۲۰ متر و ۸ متر چند متر مربع است؟", d1: 20, d2: 8, unit: "متر", ask: "area", options: [160, 80, 28, 100], ans: 80, hint: "(۲۰ × ۸) ÷ ۲ = ۱۶۰ ÷ ۲" },
+          { q: "مساحت لوزی با قطرهای ۱۶ سانتی‌متر و ۷ سانتی‌متر را انتخاب کنید:", d1: 16, d2: 7, unit: "سانتی‌متر", ask: "area", options: [56, 112, 23, 49], ans: 56, hint: "نصف ۱۶ می‌شود ۸؛ ۸ ضربدر ۷ برابر ۵۶." },
+          { q: "قطر بزرگ لوزی ۱۸ متر و قطر کوچک آن ۱۰ متر است. مساحت آن کدام است؟", d1: 18, d2: 10, unit: "متر", ask: "area", options: [180, 90, 28, 85], ans: 90, hint: "۱۸ × (۱۰ ÷ ۲) = ۱۸ × ۵" },
+          { q: "مساحت لوزی به قطرهای ۲۴ سانتی‌متر و ۵ سانتی‌متر چقدر است؟", d1: 24, d2: 5, unit: "سانتی‌متر", ask: "area", options: [120, 60, 29, 50], ans: 60, hint: "نصف ۲۴ می‌شود ۱۲؛ ۱۲ ضربدر ۵ برابر ۶۰." },
+          { q: "قطرهای یک لوزی ۳۰ متر و ۶ متر هستند. مساحت این لوزی چند است؟", d1: 30, d2: 6, unit: "متر", ask: "area", options: [180, 90, 36, 75], ans: 90, hint: "(۳۰ × ۶) ÷ ۲ = ۱۸۰ ÷ ۲" },
+          // سوال ۱۰: ستاره‌دار سطح بالا
+          { isStar: true, q: "⭐ سوال ستاره‌دار: محیط یک لوزی ۲۰ سانتی‌متر است. اگر قطر بزرگ آن ۸ سانتی‌متر و قطر کوچک آن ۶ سانتی‌متر باشد، مساحت لوزی چقدر است؟ (مواظب اطلاعات اضافی باش!)", d1: 8, d2: 6, unit: "سانتی‌متر", ask: "area", options: [24, 48, 60, 80], ans: 24, hint: "هوشمند باش! محیط (۲۰) برای محاسبه مساحت لوزی لازم نیست؛ فقط از دو قطر ۸ و ۶ استفاده کن: (۸ × ۶) ÷ ۲ = ۲۴" }
+        ]
+      }
+    };
+
+    /*************************************************************************
+     * بخش ۳: وضعیت سراسری برنامه و ذخیره پیشرفت دانش‌آموز
+     *************************************************************************/
+    const appState = {
+      studentName: "",
+      activeGameId: null,
+      currentQIndex: 0,
+      answeredCurrent: false,
+      results: {
+        1: { completed: false, score: 0, correctCount: 0, starSolved: false, answers: [] },
+        2: { completed: false, score: 0, correctCount: 0, starSolved: false, answers: [] },
+        3: { completed: false, score: 0, correctCount: 0, starSolved: false, answers: [] }
+      }
+    };
+
+    // شروع ماجراجویی از صفحه اول
+    function startAdventure() {
+      const input = document.getElementById('student-fullname-input');
+      const nameVal = input.value.trim();
+      const errMsg = document.getElementById('name-error-msg');
+
+      if (!nameVal) {
+        errMsg.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+
+      errMsg.classList.add('hidden');
+      appState.studentName = nameVal;
+
+      document.getElementById('header-student-name').textContent = nameVal;
+      document.getElementById('hub-student-name').textContent = nameVal;
+      document.getElementById('header-student-badge').classList.remove('hidden');
+      document.getElementById('header-student-badge').classList.add('flex');
+      document.getElementById('btn-home-menu').classList.remove('hidden');
+      document.getElementById('btn-home-menu').classList.add('flex');
+
+      // شروع خودکار موسیقی ملایم ایرانی با تعامل کاربر
+      if (!isMusicPlaying) {
+        togglePersianMusic();
+      }
+
+      switchScreen('screen-hub');
+      updateHubCards();
+    }
+
+    function switchScreen(screenId) {
+      ['screen-welcome', 'screen-hub', 'screen-gameplay', 'screen-report'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function returnToHub() {
+      stopThreeAnimation();
+      updateHubCards();
+      switchScreen('screen-hub');
+    }
+
+    function updateHubCards() {
+      let totalScore = 0;
+      [1, 2, 3].forEach(gId => {
+        const res = appState.results[gId];
+        totalScore += res.score;
+        document.getElementById(`score-card-${gId}`).textContent = res.score;
+        document.getElementById(`star-card-${gId}`).textContent = res.starSolved ? "✅ حل شد" : "⏳ در انتظار";
+        const statusEl = document.getElementById(`status-game-${gId}`);
+        if (res.completed) {
+          statusEl.textContent = "تکمیل شد ✅";
+          statusEl.className = "px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold";
+        } else if (res.answers.length > 0) {
+          statusEl.textContent = "در حال انجام";
+          statusEl.className = "px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold";
+        }
+      });
+      document.getElementById('header-total-score').textContent = totalScore;
+    }
+
+    /*************************************************************************
+     * بخش ۴: رسم شکل هندسی لوزی با SVG و مدیریت منطق سوالات
+     *************************************************************************/
+    function renderRhombusSVG(qObj) {
+      const svg = document.getElementById('rhombus-diagram-svg');
+      const d1Text = qObj.d1 === "؟" ? "قطر بزرگ = ؟" : `قطر بزرگ = ${qObj.d1}`;
+      const d2Text = qObj.d2 === "؟" ? "قطر کوچک = ؟" : `قطر کوچک = ${qObj.d2}`;
+      const centerBadge = qObj.areaGiven ? `مساحت = ${qObj.areaGiven}` : "";
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="rhombGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0d9488" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.35" />
+          </linearGradient>
+        </defs>
+        <!-- لوزی اصلی -->
+        <polygon points="140,18 245,88 140,158 35,88" fill="url(#rhombGrad)" stroke="#38bdf8" stroke-width="3" />
+        <!-- قطر بزرگ (افقی) -->
+        <line x1="35" y1="88" x2="245" y2="88" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6,4" />
+        <!-- قطر کوچک (عمودی) -->
+        <line x1="140" y1="18" x2="140" y2="158" stroke="#5eead4" stroke-width="2.5" stroke-dasharray="6,4" />
+        <!-- علامت زاویه قائمه در مرکز -->
+        <rect x="140" y="78" width="10" height="10" fill="none" stroke="#f43f5e" stroke-width="2" />
+        <!-- برچسب قطر بزرگ -->
+        <rect x="52" y="64" width="84" height="20" rx="6" fill="#0f172a" fill-opacity="0.88" />
+        <text x="94" y="78" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle">${d1Text}</text>
+        <!-- برچسب قطر کوچک -->
+        <rect x="146" y="106" width="88" height="20" rx="6" fill="#0f172a" fill-opacity="0.88" />
+        <text x="190" y="120" fill="#5eead4" font-size="11" font-weight="bold" text-anchor="middle">${d2Text}</text>
+        ${centerBadge ? `
+          <rect x="95" y="136" width="90" height="20" rx="6" fill="#b45309" />
+          <text x="140" y="150" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">${centerBadge}</text>
+        ` : ''}
+      `;
+    }
+
+    function launchGame(gameId) {
+      appState.activeGameId = gameId;
+      appState.currentQIndex = 0;
+      appState.results[gameId] = { completed: false, score: 0, correctCount: 0, starSolved: false, answers: [] };
+
+      const gData = gamesData[gameId];
+      const badge = document.getElementById('gp-game-badge');
+      badge.textContent = gData.title;
+      badge.className = `px-3.5 py-1.5 rounded-xl border font-extrabold text-sm ${gData.badgeColor}`;
+
+      // تنظیم کنترل‌های اختصاصی هر بازی
+      const carBar = document.getElementById('car-controls-bar');
+      const camToggleBtn = document.getElementById('board-cam-toggle-btn');
+
+      if (gameId === 3) {
+        carBar.classList.remove('hidden');
+        carBar.classList.add('grid');
+        camToggleBtn.classList.add('hidden');
+        document.getElementById('three-scene-title').innerHTML = '<i class="fa-solid fa-car-side"></i> پیست مسابقه سه‌بعدی (دروازه درست را انتخاب کن)';
+        document.getElementById('three-scene-hint').textContent = 'از دکمه‌های لاین پایین یا کلیک روی دروازه استفاده کنید';
+      } else if (gameId === 2) {
+        carBar.classList.add('hidden');
+        carBar.classList.remove('grid');
+        camToggleBtn.classList.remove('hidden');
+        followPawnCamera = false;
+        document.getElementById('board-cam-label').textContent = "نمای دنبال‌کننده مهره";
+        document.getElementById('three-scene-title').innerHTML = '<i class="fa-solid fa-chess-board"></i> دنیای سه‌بعدی مارپله (نردبان‌های نورانی و مارهای متحرک)';
+        document.getElementById('three-scene-hint').textContent = 'روی تاس گزینه کلیک کن تا مهره با پرش سه‌بعدی حرکت کند';
+      } else {
+        carBar.classList.add('hidden');
+        carBar.classList.remove('grid');
+        camToggleBtn.classList.add('hidden');
+        document.getElementById('three-scene-title').innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> آسمان بادکنک‌های سه‌بعدی (بادکنک درست را بترکان!)';
+        document.getElementById('three-scene-hint').textContent = 'همه بادکنک‌ها در قاب دیده‌اند؛ روی بادکنک صحیح کلیک کن';
+      }
+
+      switchScreen('screen-gameplay');
+      initThreeSceneForGame(gameId);
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const gameId = appState.activeGameId;
+      const qIndex = appState.currentQIndex;
+      const qObj = gamesData[gameId].questions[qIndex];
+      appState.answeredCurrent = false;
+
+      // به‌روزرسانی شماره سوال و امتیاز
+      document.getElementById('gp-q-number').textContent = (qIndex + 1).toLocaleString('fa-IR');
+      document.getElementById('gp-current-score').textContent = appState.results[gameId].score;
+
+      // نمایش نشان سوال ستاره‌دار
+      const starBadge = document.getElementById('gp-star-badge');
+      const qPanel = document.getElementById('question-panel-box');
+      if (qObj.isStar) {
+        starBadge.classList.remove('hidden');
+        starBadge.classList.add('inline-flex');
+        qPanel.classList.add('star-glow');
+      } else {
+        starBadge.classList.add('hidden');
+        starBadge.classList.remove('inline-flex');
+        qPanel.classList.remove('star-glow');
+      }
+
+      // رسم نقاط پیشرفت ۱۰ سوال
+      const dotsContainer = document.getElementById('gp-progress-dots');
+      dotsContainer.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const dot = document.createElement('span');
+        const pastAns = appState.results[gameId].answers[i];
+        let colorClass = 'bg-slate-700';
+        if (pastAns !== undefined) {
+          colorClass = pastAns.isCorrect ? 'bg-emerald-400' : 'bg-rose-500';
+        } else if (i === qIndex) {
+          colorClass = qObj.isStar ? 'bg-amber-400 ring-2 ring-white' : 'bg-sky-400 ring-2 ring-white';
+        }
+        dot.className = `w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full transition-all ${colorClass}`;
+        dotsContainer.appendChild(dot);
+      }
+
+      // متن سوال و شکل لوزی
+      document.getElementById('gp-question-text').textContent = qObj.q;
+      renderRhombusSVG(qObj);
+
+      // مخفی کردن باکس بازخورد
+      document.getElementById('gp-feedback-box').classList.add('hidden');
+
+      // ساخت دکمه‌های گزینه
+      const optionsGrid = document.getElementById('gp-options-grid');
+      optionsGrid.innerHTML = '';
+      const unitSuffix = qObj.ask === 'area' ? ` ${qObj.unit} مربع` : ` ${qObj.unit}`;
+
+      qObj.options.forEach((optVal, idx) => {
+        const btn = document.createElement('button');
+        btn.id = `opt-btn-${idx}`;
+        btn.className = "btn-3d py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-white font-black text-base sm:text-lg transition cursor-pointer";
+        btn.textContent = `${optVal}${unitSuffix}`;
+        btn.onclick = () => submitAnswer(optVal, idx);
+        optionsGrid.appendChild(btn);
+
+        if (gameId === 3) {
+          document.getElementById(`lane-val-${idx}`).textContent = optVal;
+        }
+      });
+
+      // به‌روزرسانی اشیاء سه‌بعدی در صحنه Three.js برای سوال جدید
+      updateThreeObjectsForQuestion(gameId, qObj);
+    }
+
+    function submitAnswer(selectedValue, optionIndex) {
+      if (appState.answeredCurrent) return;
+      appState.answeredCurrent = true;
+
+      const gameId = appState.activeGameId;
+      const qIndex = appState.currentQIndex;
+      const qObj = gamesData[gameId].questions[qIndex];
+      const isCorrect = (selectedValue === qObj.ans);
+      const earnedPoints = isCorrect ? (qObj.isStar ? 20 : 10) : 0;
+
+      // ثبت نتیجه
+      appState.results[gameId].answers[qIndex] = {
+        question: qObj.q,
+        selected: selectedValue,
+        correct: qObj.ans,
+        isCorrect: isCorrect,
+        isStar: !!qObj.isStar
+      };
+
+      if (isCorrect) {
+        appState.results[gameId].score += earnedPoints;
+        appState.results[gameId].correctCount += 1;
+        if (qObj.isStar) appState.results[gameId].starSolved = true;
+        playSfx(gameId === 1 ? 'pop' : 'correct');
+      } else {
+        playSfx('wrong');
+      }
+
+      document.getElementById('gp-current-score').textContent = appState.results[gameId].score;
+      updateHubCards();
+
+      // رنگ‌آمیزی دکمه‌ها
+      qObj.options.forEach((val, idx) => {
+        const btn = document.getElementById(`opt-btn-${idx}`);
+        btn.disabled = true;
+        if (val === qObj.ans) {
+          btn.className = "py-3 px-3 rounded-2xl bg-emerald-600 border-2 border-emerald-300 text-white font-black text-base sm:text-lg shadow-lg";
+        } else if (idx === optionIndex && !isCorrect) {
+          btn.className = "py-3 px-3 rounded-2xl bg-rose-600 border-2 border-rose-300 text-white font-black text-base sm:text-lg";
+        } else {
+          btn.className = "py-3 px-3 rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-500 font-bold text-base sm:text-lg";
+        }
+      });
+
+      // اجرای انیمیشن پاسخ در صحنه سه‌بعدی
+      triggerThreeAnswerEffect(gameId, optionIndex, isCorrect);
+
+      // نمایش باکس بازخورد آموزشی
+      const fbBox = document.getElementById('gp-feedback-box');
+      const fbText = document.getElementById('gp-feedback-text');
+      const nextBtn = document.getElementById('gp-next-btn');
+
+      fbBox.classList.remove('hidden');
+      if (isCorrect) {
+        fbBox.className = "rounded-2xl p-3.5 text-sm font-bold flex flex-col gap-2 bg-emerald-950/90 border border-emerald-400 text-emerald-200";
+        fbText.innerHTML = `🎉 آفرین ${appState.studentName}! پاسخ کاملاً درست است (+${earnedPoints} امتیاز).`;
+      } else {
+        fbBox.className = "rounded-2xl p-3.5 text-sm font-bold flex flex-col gap-2 bg-rose-950/90 border border-rose-400 text-rose-200";
+        fbText.innerHTML = `❌ پاسخ درست <b>${qObj.ans}</b> بود. <br><span class="text-xs font-normal text-amber-200">نکته: ${qObj.hint}</span>`;
+      }
+
+      nextBtn.querySelector('span').textContent = (qIndex === 9) ? "پایان این بازی و مشاهده نتیجه" : "سوال بعدی";
+    }
+
+    function nextQuestion() {
+      const gameId = appState.activeGameId;
+      if (appState.currentQIndex < 9) {
+        appState.currentQIndex++;
+        loadQuestion();
+      } else {
+        appState.results[gameId].completed = true;
+        updateHubCards();
+        stopThreeAnimation();
+        // بررسی اینکه آیا همه بازی‌ها تمام شده‌اند یا خیر
+        const allDone = [1, 2, 3].every(id => appState.results[id].completed);
+        if (allDone) {
+          showReportScreen();
+        } else {
+          switchScreen('screen-hub');
+        }
+      }
+    }
+
+    /*************************************************************************
+     * بخش ۵: موتور سه‌بعدی Three.js برای هر سه بازی
+     * ۱) بادکنک‌های سه‌بعدی کاملاً در قاب دید با حرکات سه‌بعدی چندمحوره
+     * ۲) صفحه مارپله سه‌بعدی جذاب با خانه‌های برجسته، نردبان‌های نورانی، مارهای موجی و پرش قوسی مهره
+     * ۳) جاده سه‌بعدی ماشین مسابقه‌ای با ۴ دروازه گزینه
+     *************************************************************************/
+    let scene, camera, renderer, animFrameId;
+    let interactiveMeshes = [];
+    let particles = [];
+    let raycaster = new THREE.Raycaster();
+    let mouse = new THREE.Vector2();
+
+    // متغیرهای اختصاصی بازی ۲ (مارپله سه‌بعدی پیشرفته)
+    let boardPawn = null;
+    let currentBoardTileIndex = 0;
+    let boardTilePositions = [];
+    let pawnHopStart = new THREE.Vector3();
+    let pawnHopEnd = new THREE.Vector3();
+    let pawnHopProgress = 1; // 1 یعنی در مقصد قرار دارد
+    let followPawnCamera = false;
+    let animatedSnakes = [];
+    let glowingLadders = [];
+
+    // متغیرهای اختصاصی بازی ۳ (ماشین)
+    let raceCar = null;
+    let carTargetX = 0;
+    let roadLines = [];
+
+    function stopThreeAnimation() {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+    }
+
+    function toggleBoardCameraMode() {
+      followPawnCamera = !followPawnCamera;
+      document.getElementById('board-cam-label').textContent = followPawnCamera ? "نمای جامع صفحه" : "نمای دنبال‌کننده مهره";
+    }
+
+    // ساخت بافت متنی (Texture) روی بوم ۲بعدی برای چسباندن روی اشیاء سه‌بعدی
+    function createLabelTexture(text, bgColor, textColor = "#ffffff", isStar = false) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // حاشیه زیبا
+      ctx.strokeStyle = isStar ? "#fbbf24" : "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, 236, 236);
+
+      ctx.fillStyle = textColor;
+      ctx.font = "900 74px Vazirmatn, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text.toString(), 128, 132);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      return tex;
+    }
+
+    function initThreeSceneForGame(gameId) {
+      stopThreeAnimation();
+      const container = document.getElementById('three-canvas-container');
+      container.innerHTML = '';
+      interactiveMeshes = [];
+      particles = [];
+      roadLines = [];
+
+      const width = container.clientWidth || 640;
+      const height = container.clientHeight || 460;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 1000);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // نورپردازی سه‌بعدی
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(10, 20, 15);
+      scene.add(dirLight);
+
+      if (gameId === 1) {
+        // پس‌زمینه آسمان آبی شب/روز و ابرهای سه‌بعدی؛ دوربین در فاصله مناسب تا همه بادکنک‌ها کاملاً داخل کادر باشند
+        scene.background = new THREE.Color(0x082f49);
+        camera.position.set(0, 0.4, 15.5);
+        camera.lookAt(0, 0.2, 0);
+
+        const cloudGeo = new THREE.SphereGeometry(1.15, 16, 16);
+        const cloudMat = new THREE.MeshLambertMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35 });
+        for (let i = 0; i < 6; i++) {
+          const cloud = new THREE.Mesh(cloudGeo, cloudMat);
+          cloud.position.set((i - 2.5) * 3.4, (i % 2 === 0 ? 3.2 : -2.8), -5.5);
+          cloud.scale.set(1.7, 0.75, 0.75);
+          scene.add(cloud);
+        }
+      } else if (gameId === 2) {
+        // صحنه صفحه مارپله سه‌بعدی جذاب با نورپردازی گرم و زاویه دید باز
+        scene.background = new THREE.Color(0x042f2e);
+        camera.position.set(0, 12.8, 12.2);
+        camera.lookAt(0, 0.2, 0.4);
+        buildSnakesAndLaddersBoard();
+      } else if (gameId === 3) {
+        // صحنه جاده سه‌بعدی مسابقه ماشین
+        scene.background = new THREE.Color(0x0f172a);
+        camera.position.set(0, 5.2, 10.5);
+        camera.lookAt(0, 1.2, -3);
+        buildRacingTrackAndCar();
+      }
+
+      // ثبت شنونده کلیک/لمس روی بوم سه‌بعدی برای تعامل مستقیم با بادکنک‌ها، مهره مارپله و دروازه‌ها
+      const onPointerDown = (event) => {
+        if (appState.answeredCurrent) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+        const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+        mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(interactiveMeshes, true);
+        if (intersects.length > 0) {
+          let hitObj = intersects[0].object;
+          while (hitObj && hitObj.userData.optionIndex === undefined && hitObj.parent) {
+            hitObj = hitObj.parent;
+          }
+          if (hitObj && hitObj.userData.optionIndex !== undefined) {
+            const idx = hitObj.userData.optionIndex;
+            const val = hitObj.userData.optionValue;
+            if (appState.activeGameId === 3) {
+              const laneX = [-4.5, -1.5, 1.5, 4.5];
+              carTargetX = laneX[idx];
+            }
+            submitAnswer(val, idx);
+          }
+        }
+      };
+
+      renderer.domElement.addEventListener('click', onPointerDown);
+      renderer.domElement.addEventListener('touchstart', onPointerDown, { passive: true });
+
+      const onResize = () => {
+        const cont = document.getElementById('three-canvas-container');
+        if (!cont || !renderer || !camera) return;
+        const w = cont.clientWidth || 640;
+        const h = cont.clientHeight || 460;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      };
+      window.addEventListener('resize', onResize);
+
+      animateThreeScene();
+    }
+
+    // ساخت صفحه مارپله سه‌بعدی جذاب (بازی ۲) با خانه‌های پلکانی، نردبان‌های نورانی و مارهای موجی
+    function buildSnakesAndLaddersBoard() {
+      boardTilePositions = [];
+      animatedSnakes = [];
+      glowingLadders = [];
+      currentBoardTileIndex = 0;
+
+      const boardGroup = new THREE.Group();
+
+      // سکو و حاشیه چوبی/طلایی زیر صفحه مارپله
+      const basePlatform = new THREE.Mesh(
+        new THREE.BoxGeometry(11.6, 0.45, 9.6),
+        new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 60 })
+      );
+      basePlatform.position.set(0, -0.35, 0);
+      boardGroup.add(basePlatform);
+
+      const tileSize = 1.95;
+      const palette = ["#0d9488", "#0284c7", "#7c3aed", "#059669"];
+      let num = 1;
+
+      // مارپیچ ۲۰ خانه‌ای (۴ ردیف × ۵ ستون) با ارتفاع پلکانی ظریف
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 5; col++) {
+          const actualCol = (row % 2 === 0) ? col : (4 - col);
+          const x = (actualCol - 2) * tileSize;
+          const z = (1.5 - row) * tileSize;
+          const yOffset = row * 0.08;
+
+          const isFinishTile = (num === 20);
+          const bgCol = isFinishTile ? "#d97706" : palette[(row * 5 + col) % palette.length];
+          const tex = createLabelTexture(isFinishTile ? "🏆20" : num, bgCol, "#ffffff", isFinishTile);
+
+          const tileGeo = new THREE.BoxGeometry(tileSize * 0.92, 0.42 + yOffset * 2, tileSize * 0.92);
+          const tileMat = new THREE.MeshPhongMaterial({ map: tex, shininess: 70 });
+          const tile = new THREE.Mesh(tileGeo, tileMat);
+          tile.position.set(x, yOffset, z);
+          boardGroup.add(tile);
+
+          boardTilePositions.push(new THREE.Vector3(x, yOffset * 2 + 0.78, z));
+          num++;
+        }
+      }
+
+      // ساخت نردبان‌های سه‌بعدی نورانی طلایی (پله‌های ارتقاء)
+      function create3DLadder(startPos, endPos, colorHex = 0xfbbf24) {
+        const ladderGroup = new THREE.Group();
+        const dir = new THREE.Vector3().subVectors(endPos, startPos);
+        const len = dir.length();
+        const railGeo = new THREE.CylinderGeometry(0.07, 0.07, len, 12);
+        const railMat = new THREE.MeshPhongMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.35, shininess: 100 });
+
+        const leftRail = new THREE.Mesh(railGeo, railMat);
+        const rightRail = new THREE.Mesh(railGeo, railMat);
+        leftRail.position.set(-0.34, 0, 0);
+        rightRail.position.set(0.34, 0, 0);
+        ladderGroup.add(leftRail, rightRail);
+
+        const rungCount = Math.max(4, Math.floor(len / 0.55));
+        const rungGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.68, 10);
+        rungGeo.rotateZ(Math.PI / 2);
+        for (let r = 1; r < rungCount; r++) {
+          const rung = new THREE.Mesh(rungGeo, railMat);
+          rung.position.set(0, -len / 2 + (len / rungCount) * r, 0);
+          ladderGroup.add(rung);
+        }
+
+        const mid = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+        ladderGroup.position.copy(mid);
+        const upVec = new THREE.Vector3(0, 1, 0);
+        ladderGroup.quaternion.setFromUnitVectors(upVec, dir.clone().normalize());
+        ladderGroup.position.y += 0.25;
+
+        boardGroup.add(ladderGroup);
+        glowingLadders.push(ladderGroup);
+      }
+
+      // نردبان ۱: از خانه ۳ به خانه ۸
+      create3DLadder(boardTilePositions[2], boardTilePositions[7], 0xfbbf24);
+      // نردبان ۲: از خانه ۱۱ به خانه ۱۷
+      create3DLadder(boardTilePositions[10], boardTilePositions[16], 0x34d399);
+
+      // ساخت مارهای سه‌بعدی رنگارنگ با بدنه سگمنت‌دار و حرکت موجی
+      function createAnimated3DSnake(fromPos, toPos, colorHex = 0xf43f5e) {
+        const snakeGroup = new THREE.Group();
+        const segments = [];
+        const segCount = 14;
+        const mat = new THREE.MeshPhongMaterial({ color: colorHex, shininess: 90 });
+
+        for (let i = 0; i < segCount; i++) {
+          const t = i / (segCount - 1);
+          const radius = i === 0 ? 0.32 : Math.max(0.09, 0.25 * (1 - t * 0.65));
+          const seg = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 14), mat);
+          const baseX = THREE.MathUtils.lerp(fromPos.x, toPos.x, t);
+          const baseZ = THREE.MathUtils.lerp(fromPos.z, toPos.z, t);
+          const baseY = THREE.MathUtils.lerp(fromPos.y, toPos.y, t) + 0.15;
+          seg.position.set(baseX, baseY, baseZ);
+          seg.userData = { baseX, baseY, baseZ, idx: i };
+          snakeGroup.add(seg);
+          segments.push(seg);
+        }
+
+        // چشم‌های مار روی سر (سگمنت ۰)
+        const eyeGeo = new THREE.SphereGeometry(0.06, 8, 8);
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
+        const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
+        eyeL.position.set(-0.12, 0.12, 0.24);
+        eyeR.position.set(0.12, 0.12, 0.24);
+        segments[0].add(eyeL, eyeR);
+
+        boardGroup.add(snakeGroup);
+        animatedSnakes.push({ segments, phaseOffset: Math.random() * 6 });
+      }
+
+      // مار ۱: از خانه ۹ به خانه ۴
+      createAnimated3DSnake(boardTilePositions[8], boardTilePositions[3], 0xf43f5e);
+      // مار ۲: از خانه ۱۸ به خانه ۱۲
+      createAnimated3DSnake(boardTilePositions[17], boardTilePositions[11], 0xe879f9);
+
+      scene.add(boardGroup);
+
+      // مهره سه‌بعدی قهرمان دانش‌آموز (مخروط + گوی تاج طلایی)
+      boardPawn = new THREE.Group();
+      const bodyMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.46, 1.15, 24),
+        new THREE.MeshPhongMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.25, shininess: 110 })
+      );
+      bodyMesh.position.y = 0.58;
+      const crownMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 18, 18),
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8, shininess: 120 })
+      );
+      crownMesh.position.y = 1.25;
+      boardPawn.add(bodyMesh, crownMesh);
+
+      boardPawn.position.copy(boardTilePositions[0]);
+      pawnHopStart.copy(boardPawn.position);
+      pawnHopEnd.copy(boardPawn.position);
+      scene.add(boardPawn);
+    }
+
+    // ساخت جاده سه‌بعدی و ماشین مسابقه‌ای (بازی ۳)
+    function buildRacingTrackAndCar() {
+      // سطح آسفالت جاده
+      const roadGeo = new THREE.PlaneGeometry(12, 45);
+      const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const road = new THREE.Mesh(roadGeo, roadMat);
+      road.rotation.x = -Math.PI / 2;
+      road.position.z = -10;
+      scene.add(road);
+
+      // خطوط سفید وسط جاده
+      const lineGeo = new THREE.PlaneGeometry(0.18, 2.2);
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      for (let laneX of [-3, 0, 3]) {
+        for (let z = 6; z > -28; z -= 5) {
+          const line = new THREE.Mesh(lineGeo, lineMat);
+          line.rotation.x = -Math.PI / 2;
+          line.position.set(laneX, 0.02, z);
+          scene.add(line);
+          roadLines.push(line);
+        }
+      }
+
+      // ساخت ماشین مسابقه‌ای سه‌بعدی
+      raceCar = new THREE.Group();
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.6, 2.6),
+        new THREE.MeshPhongMaterial({ color: 0xf43f5e, shininess: 100 })
+      );
+      chassis.position.y = 0.5;
+      raceCar.add(chassis);
+
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.5, 1.3),
+        new THREE.MeshPhongMaterial({ color: 0x38bdf8, shininess: 100 })
+      );
+      cabin.position.set(0, 0.95, -0.1);
+      raceCar.add(cabin);
+
+      // ۴ چرخ ماشین
+      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.25, 16);
+      const wheelMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      [[-0.8, 0.32, 0.8], [0.8, 0.32, 0.8], [-0.8, 0.32, -0.8], [0.8, 0.32, -0.8]].forEach(pos => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.rotation.z = Math.PI / 2;
+        w.position.set(...pos);
+        raceCar.add(w);
+      });
+
+      raceCar.position.set(-4.5, 0, 4.5);
+      carTargetX = -4.5;
+      scene.add(raceCar);
+    }
+
+    // به‌روزرسانی اشیاء سه‌بعدی برای سوال جدید
+    function updateThreeObjectsForQuestion(gameId, qObj) {
+      // پاک‌سازی اشیاء تعاملی قبلی
+      interactiveMeshes.forEach(m => scene.remove(m));
+      interactiveMeshes = [];
+
+      const colors = ["#0284c7", "#0d9488", "#d97706", "#e11d48"];
+
+      if (gameId === 1) {
+        // ساخت ۴ بادکنک سه‌بعدی کاملاً در محدوده دید دوربین با ابعاد متناسب و فاصله ایمن از لبه‌ها
+        const positionsX = [-5.4, -1.8, 1.8, 5.4];
+        qObj.options.forEach((opt, idx) => {
+          const tex = createLabelTexture(opt, colors[idx % colors.length], "#ffffff", qObj.isStar);
+          const geo = new THREE.SphereGeometry(1.18, 32, 32);
+          const mat = new THREE.MeshPhongMaterial({ map: tex, shininess: 85 });
+          const balloon = new THREE.Mesh(geo, mat);
+          balloon.scale.set(1.05, 1.15, 1.05);
+          const baseY = (idx % 2 === 0 ? 0.75 : -0.35);
+          balloon.position.set(positionsX[idx], baseY, 0);
+          balloon.rotation.y = -Math.PI / 2;
+          balloon.userData = {
+            optionIndex: idx,
+            optionValue: opt,
+            baseX: positionsX[idx],
+            baseY: baseY,
+            phase: idx * 1.45
+          };
+
+          // گره پایین بادکنک و نخ کوتاه‌تر تا هرگز از پایین تصویر خارج نشود
+          const knotGeo = new THREE.ConeGeometry(0.14, 0.24, 12);
+          const knotMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc });
+          const knotMesh = new THREE.Mesh(knotGeo, knotMat);
+          knotMesh.position.y = -1.38;
+          balloon.add(knotMesh);
+
+          const stringGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.45);
+          const stringMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+          const stringMesh = new THREE.Mesh(stringGeo, stringMat);
+          stringMesh.position.y = -2.18;
+          balloon.add(stringMesh);
+
+          scene.add(balloon);
+          interactiveMeshes.push(balloon);
+        });
+      } else if (gameId === 2) {
+        // در مارپله سه‌بعدی، حرکت مهره پس از ثبت پاسخ در triggerThreeAnswerEffect انجام می‌شود
+      } else if (gameId === 3) {
+        // ساخت ۴ دروازه سه‌بعدی در ۴ لاین جاده
+        const laneX = [-4.5, -1.5, 1.5, 4.5];
+        qObj.options.forEach((opt, idx) => {
+          const tex = createLabelTexture(opt, colors[idx % colors.length], "#ffffff", qObj.isStar);
+          const gateGeo = new THREE.BoxGeometry(2.4, 2.2, 0.4);
+          const gateMat = new THREE.MeshPhongMaterial({ map: tex, transparent: true, opacity: 0.92 });
+          const gate = new THREE.Mesh(gateGeo, gateMat);
+          gate.position.set(laneX[idx], 1.2, -5.5);
+          gate.userData = { optionIndex: idx, optionValue: opt };
+          scene.add(gate);
+          interactiveMeshes.push(gate);
+        });
+      }
+    }
+
+    function steerCarToLane(laneIdx) {
+      if (appState.activeGameId !== 3 || appState.answeredCurrent) return;
+      const laneX = [-4.5, -1.5, 1.5, 4.5];
+      carTargetX = laneX[laneIdx];
+      const qObj = gamesData[3].questions[appState.currentQIndex];
+      submitAnswer(qObj.options[laneIdx], laneIdx);
+    }
+
+    // اجرای جلوه‌های بصری سه‌بعدی پس از انتخاب گزینه (ترکاندن بادکنک، حرکت مهره مارپله یا عبور ماشین از دروازه)
+    function triggerThreeAnswerEffect(gameId, optionIndex, isCorrect) {
+      if (gameId === 1) {
+        const chosenBalloon = interactiveMeshes[optionIndex];
+        if (chosenBalloon && chosenBalloon.parent) {
+          const burstColor = isCorrect ? 0x34d399 : 0xf43f5e;
+          spawnCelebrationBurst(chosenBalloon.position.clone(), burstColor);
+          scene.remove(chosenBalloon);
+        }
+      } else if (gameId === 2 && boardPawn) {
+        // پرش قوسی سه‌بعدی مهره روی صفحه مارپله (پاداش نردبان یا حرکت رو به جلو در صورت پاسخ صحیح)
+        let targetIdx = Math.min(19, appState.results[2].correctCount * 2);
+        if (isCorrect) {
+          // اگر روی خانه ۳ یا ۱۱ فرود آمد با نردبان نورانی به خانه ۸ یا ۱۷ صعود کند
+          if (targetIdx === 2) targetIdx = 7;
+          else if (targetIdx === 10) targetIdx = 16;
+          spawnCelebrationBurst(boardTilePositions[targetIdx], 0xfbbf24);
+        } else {
+          // اگر روی خانه ۹ یا ۱۸ فرود آمد کمی عقب‌تر برود
+          if (targetIdx === 8) targetIdx = 3;
+          else if (targetIdx === 17) targetIdx = 11;
+        }
+        currentBoardTileIndex = targetIdx;
+        pawnHopStart.copy(boardPawn.position);
+        pawnHopEnd.copy(boardTilePositions[targetIdx]);
+        pawnHopProgress = 0;
+      } else if (gameId === 3) {
+        const laneX = [-4.5, -1.5, 1.5, 4.5];
+        carTargetX = laneX[optionIndex] ?? 0;
+        const chosenGate = interactiveMeshes[optionIndex];
+        if (chosenGate) {
+          spawnCelebrationBurst(chosenGate.position.clone(), isCorrect ? 0x34d399 : 0xf43f5e);
+        }
+      }
+    }
+
+    function spawnCelebrationBurst(originVec, hexColor = 0x34d399) {
+      for (let i = 0; i < 24; i++) {
+        const pGeo = new THREE.OctahedronGeometry(0.16, 0);
+        const pMat = new THREE.MeshBasicMaterial({ color: hexColor });
+        const p = new THREE.Mesh(pGeo, pMat);
+        p.position.copy(originVec);
+        p.userData.vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 0.28,
+          Math.random() * 0.26 + 0.06,
+          (Math.random() - 0.5) * 0.28
+        );
+        scene.add(p);
+        particles.push(p);
+      }
+    }
+
+    function animateThreeScene() {
+      animFrameId = requestAnimationFrame(animateThreeScene);
+      const time = Date.now() * 0.0025;
+
+      // حرکات سه‌بعدی چندمحوره بادکنک‌ها (شناوری، نوسان افقی محدود، چرخش و کج‌شدن نرم در محدوده امن قاب)
+      if (appState.activeGameId === 1) {
+        interactiveMeshes.forEach(b => {
+          if (b.parent) {
+            const ph = b.userData.phase;
+            b.position.x = b.userData.baseX + Math.cos(time * 0.7 + ph) * 0.24;
+            b.position.y = b.userData.baseY + Math.sin(time * 1.15 + ph) * 0.28;
+            b.position.z = Math.sin(time * 0.9 + ph) * 0.65;
+            b.rotation.y = -Math.PI / 2 + Math.sin(time * 0.85 + ph) * 0.35;
+            b.rotation.z = Math.cos(time * 1.1 + ph) * 0.14;
+            b.rotation.x = Math.sin(time * 0.75 + ph) * 0.12;
+          }
+        });
+      }
+
+      // انیمیشن صفحه مارپله سه‌بعدی: پرش قوسی مهره، موج خوردن مارها و درخشش نردبان‌ها
+      if (appState.activeGameId === 2) {
+        interactiveMeshes.forEach((d, idx) => {
+          d.rotation.y = time * 0.8 + idx;
+          d.position.y = 2.2 + Math.sin(time * 1.4 + idx) * 0.15;
+        });
+
+        // حرکت موجی بدن مارهای سه‌بعدی
+        animatedSnakes.forEach(snake => {
+          snake.segments.forEach(seg => {
+            const { baseX, baseY, baseZ, idx } = seg.userData;
+            const wave = Math.sin(time * 2.4 - idx * 0.55 + snake.phaseOffset) * 0.14;
+            seg.position.x = baseX + wave;
+            seg.position.y = baseY + Math.abs(Math.cos(time * 2.0 - idx * 0.45)) * 0.08;
+            seg.position.z = baseZ + Math.cos(time * 2.2 - idx * 0.5) * 0.08;
+          });
+        });
+
+        // تنفس ملایم نردبان‌های نورانی
+        glowingLadders.forEach((lad, i) => {
+          const s = 1 + Math.sin(time * 2.2 + i) * 0.03;
+          lad.scale.set(s, 1, s);
+        });
+
+        // پرش قوسی مهره از خانه مبدا به مقصد
+        if (boardPawn) {
+          if (pawnHopProgress < 1) {
+            pawnHopProgress = Math.min(1, pawnHopProgress + 0.035);
+            const t = pawnHopProgress;
+            boardPawn.position.lerpVectors(pawnHopStart, pawnHopEnd, t);
+            boardPawn.position.y += Math.sin(t * Math.PI) * 1.65;
+            boardPawn.rotation.y += 0.14;
+          } else {
+            const basePos = boardTilePositions[currentBoardTileIndex] || boardTilePositions[0];
+            boardPawn.position.y = basePos.y + Math.sin(time * 2.2) * 0.08;
+            boardPawn.rotation.y += 0.025;
+          }
+
+          // حالت دوربین دنبال‌کننده مهره یا نمای جامع
+          if (followPawnCamera) {
+            const desiredCamPos = new THREE.Vector3(boardPawn.position.x * 0.55, 7.2, boardPawn.position.z + 7.5);
+            camera.position.lerp(desiredCamPos, 0.05);
+            camera.lookAt(boardPawn.position.x * 0.5, 0.5, boardPawn.position.z * 0.5);
+          } else {
+            camera.position.lerp(new THREE.Vector3(0, 12.8, 12.2), 0.05);
+            camera.lookAt(0, 0.2, 0.4);
+          }
+        }
+      }
+
+      // انیمیشن حرکت خطوط جاده و فرمان ماشین
+      if (appState.activeGameId === 3) {
+        roadLines.forEach(line => {
+          line.position.z += 0.28;
+          if (line.position.z > 8) line.position.z = -27;
+        });
+        if (raceCar) {
+          raceCar.position.x += (carTargetX - raceCar.position.x) * 0.12;
+          raceCar.rotation.z = (raceCar.position.x - carTargetX) * 0.12;
+        }
+      }
+
+      // به‌روزرسانی ذرات انفجار بادکنک
+      particles.forEach((p, i) => {
+        p.position.add(p.userData.vel);
+        p.scale.multiplyScalar(0.95);
+        if (p.scale.x < 0.02) {
+          scene.remove(p);
+          particles.splice(i, 1);
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    /*************************************************************************
+     * بخش ۶: چت‌بات هوشمند دستیار آموزشی مساحت لوزی
+     *************************************************************************/
+    function toggleChatbot() {
+      const win = document.getElementById('chatbot-window');
+      win.classList.toggle('hidden');
+    }
+
+    function openChatbotWithHint() {
+      const win = document.getElementById('chatbot-window');
+      win.classList.remove('hidden');
+      askChatbotPreset('hint');
+    }
+
+    function appendChatMessage(sender, htmlText) {
+      const box = document.getElementById('chatbot-messages');
+      const div = document.createElement('div');
+      if (sender === 'user') {
+        div.className = "bg-amber-500/20 border border-amber-400/40 rounded-2xl rounded-tl-none p-3 text-amber-100 mr-6 text-right";
+      } else {
+        div.className = "bg-slate-800/95 border border-teal-500/30 rounded-2xl rounded-tr-none p-3 text-slate-100 ml-4 leading-relaxed";
+      }
+      div.innerHTML = htmlText;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function askChatbotPreset(type) {
+      if (type === 'formula') {
+        appendChatMessage('user', 'فرمول مساحت لوزی چیست؟');
+        appendChatMessage('bot', '📐 <b>فرمول مساحت لوزی:</b><br>مساحت لوزی = (قطر بزرگ × قطر کوچک) ÷ ۲<br>💡 <i>نکته طلایی:</i> اگر یکی از قطرها زوج بود، می‌توانی اول آن را نصف کنی و بعد در قطر دیگر ضرب کنی تا محاسبه‌ات خیلی سریع‌تر شود!');
+      } else if (type === 'unknown') {
+        appendChatMessage('user', 'چطور قطر مجهول را به دست بیاورم؟');
+        appendChatMessage('bot', '🔍 <b>روش پیدا کردن قطر نامعلوم:</b><br>۱. ابتدا <b>مساحت</b> را در <b>۲</b> ضرب کن.<br>۲. سپس حاصل را بر <b>قطر معلوم</b> تقسیم کن.<br>مثال: اگر مساحت ۲۰ و یک قطر ۵ باشد: (۲۰ × ۲) ÷ ۵ = ۸');
+      } else if (type === 'hint') {
+        appendChatMessage('user', 'برای سوال الان راهنمایی‌ام کن!');
+        if (appState.activeGameId && !document.getElementById('screen-gameplay').classList.contains('hidden')) {
+          const qObj = gamesData[appState.activeGameId].questions[appState.currentQIndex];
+          appendChatMessage('bot', `💡 <b>راهنمای سوال شماره ${appState.currentQIndex + 1}:</b><br>${qObj.hint}`);
+        } else {
+          appendChatMessage('bot', 'وارد یکی از سه بازی شو تا دقیقاً راهنمای همان سوال را برایت توضیح دهم! 😊');
+        }
+      }
+    }
+
+    function sendUserChatMessage() {
+      const input = document.getElementById('chatbot-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatMessage('user', text);
+      input.value = '';
+
+      // پاسخ هوشمند بر اساس کلیدواژه‌های دانش‌آموز
+      setTimeout(() => {
+        if (text.includes('فرمول') || text.includes('مساحت')) {
+          askChatbotPreset('formula');
+        } else if (text.includes('قطر') || text.includes('مجهول') || text.includes('نامعلوم')) {
+          askChatbotPreset('unknown');
+        } else if (text.includes('راهنما') || text.includes('کمک') || text.includes('حل')) {
+          askChatbotPreset('hint');
+        } else if (text.includes('محیط')) {
+          appendChatMessage('bot', '📏 <b>تفاوت محیط و مساحت لوزی:</b><br>محیط لوزی برابر است با «یک ضلع × ۴»، اما برای <b>مساحت لوزی</b> فقط به اندازه <b>دو قطر</b> نیاز داریم: (قطر بزرگ × قطر کوچک) ÷ ۲.');
+        } else {
+          appendChatMessage('bot', `سوال خوبی پرسیدی ${appState.studentName || 'عزیزم'}! 🌟 یادت باشد همیشه دو قطر لوزی را در هم ضرب و بر ۲ تقسیم کنی. برای راهنمایی سوال فعلی روی دکمه «💡 راهنمای سوال فعلی» بزن.`);
+        }
+      }, 300);
+    }
+
+    /*************************************************************************
+     * بخش ۷: نمودار پیشرفت (Chart.js) و دانلود کارنامه خروجی (HTML و CSV)
+     *************************************************************************/
+    let barChartInstance = null;
+    let radarChartInstance = null;
+
+    function showReportScreen() {
+      stopThreeAnimation();
+      switchScreen('screen-report');
+
+      const g1 = appState.results[1];
+      const g2 = appState.results[2];
+      const g3 = appState.results[3];
+
+      const totalScore = g1.score + g2.score + g3.score;
+      const percentage = Math.round((totalScore / 330) * 100);
+      const starsCount = (g1.starSolved ? 1 : 0) + (g2.starSolved ? 1 : 0) + (g3.starSolved ? 1 : 0);
+
+      document.getElementById('rep-student-name').textContent = appState.studentName || "دانش‌آموز پایه پنجم";
+      document.getElementById('rep-total-score').textContent = totalScore;
+      document.getElementById('rep-percentage').textContent = percentage;
+
+      document.getElementById('rep-g1-score').textContent = g1.score;
+      document.getElementById('rep-g1-correct').textContent = g1.correctCount;
+      document.getElementById('rep-g2-score').textContent = g2.score;
+      document.getElementById('rep-g2-correct').textContent = g2.correctCount;
+      document.getElementById('rep-g3-score').textContent = g3.score;
+      document.getElementById('rep-g3-correct').textContent = g3.correctCount;
+      document.getElementById('rep-stars-count').textContent = starsCount;
+
+      let rankText = "نیاز به تمرین بیشتر";
+      let narrative = "";
+      if (percentage >= 85) {
+        rankText = "نخبه هندسه (عالی 🏆)";
+        narrative = `آفرین بر <b>${appState.studentName}</b>! تسلط شما بر فرمول مساحت لوزی و حل مسائل چالشی ستاره‌دار فوق‌العاده است. خانم افسون آقایی به تلاش و دقت شما افتخار می‌کنند.`;
+      } else if (percentage >= 60) {
+        rankText = "بسیار خوب 🥈";
+        narrative = `<b>${appState.studentName}</b> عزیز، عملکرد بسیار خوبی داشتی! برای رسیدن به امتیاز کامل، حتماً سوالات ستاره‌دار (پیدا کردن قطر مجهول) را دوباره تمرین کن.`;
+      } else {
+        rankText = "قابل قبول - آماده پیشرفت 🌱";
+        narrative = `<b>${appState.studentName}</b> گل، شروع خوبی بود! پیشنهاد می‌کنیم با کمک «چت‌بات معلم‌یار» فرمول مساحت لوزی را مرور کنی و دوباره هر سه بازی را انجام دهی.`;
+      }
+
+      document.getElementById('rep-rank-label').textContent = `سطح: ${rankText}`;
+      document.getElementById('rep-narrative-feedback').innerHTML = narrative;
+
+      renderCharts(g1, g2, g3, starsCount);
+    }
+
+    function renderCharts(g1, g2, g3, starsCount) {
+      const ctxBar = document.getElementById('progressBarChart').getContext('2d');
+      const ctxRadar = document.getElementById('skillsRadarChart').getContext('2d');
+
+      if (barChartInstance) barChartInstance.destroy();
+      if (radarChartInstance) radarChartInstance.destroy();
+
+      Chart.defaults.color = '#cbd5e1';
+      Chart.defaults.font.family = 'Vazirmatn';
+
+      barChartInstance = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: ['بازی ۱: بادکنک‌ها', 'بازی ۲: مارپله', 'بازی ۳: ماشین‌بازی'],
+          datasets: [{
+            label: 'امتیاز کسب‌شده (از ۱۱۰)',
+            data: [g1.score, g2.score, g3.score],
+            backgroundColor: ['rgba(56, 189, 248, 0.75)', 'rgba(52, 211, 153, 0.75)', 'rgba(251, 113, 133, 0.75)'],
+            borderColor: ['#38bdf8', '#34d399', '#fb7185'],
+            borderWidth: 2,
+            borderRadius: 10
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 110, grid: { color: 'rgba(255,255,255,0.08)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      const accuracy = Math.round(((g1.correctCount + g2.correctCount + g3.correctCount) / 30) * 100);
+      const starSkill = Math.round((starsCount / 3) * 100);
+      const speedSkill = Math.min(100, Math.round(((g3.correctCount) / 10) * 100));
+      const formulaSkill = Math.min(100, Math.round(((g1.correctCount + g2.correctCount) / 20) * 100));
+
+      radarChartInstance = new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+          labels: ['دقت محاسبات', 'تسلط بر فرمول لوزی', 'حل سوالات ستاره‌دار', 'سرعت تصمیم‌گیری'],
+          datasets: [{
+            label: 'درصد مهارت دانش‌آموز',
+            data: [accuracy, formulaSkill, starSkill, speedSkill],
+            backgroundColor: 'rgba(245, 158, 11, 0.25)',
+            borderColor: '#fbbf24',
+            pointBackgroundColor: '#fbbf24',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { display: false },
+              grid: { color: 'rgba(255,255,255,0.12)' },
+              angleLines: { color: 'rgba(255,255,255,0.12)' }
+            }
+          }
+        }
+      });
+    }
+
+    // دانلود کارنامه رسمی به صورت فایل HTML قابل مشاهده و چاپ
+    function downloadHTMLReport() {
+      const g1 = appState.results[1];
+      const g2 = appState.results[2];
+      const g3 = appState.results[3];
+      const totalScore = g1.score + g2.score + g3.score;
+      const percentage = Math.round((totalScore / 330) * 100);
+      const starsCount = (g1.starSolved ? 1 : 0) + (g2.starSolved ? 1 : 0) + (g3.starSolved ? 1 : 0);
+      const today = new Date().toLocaleDateString('fa-IR');
+
+      const reportHTML = `<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>کارنامه ریاضی - ${appState.studentName}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Vazirmatn', sans-serif; background: #f8fafc; color: #0f172a; padding: 30px; direction: rtl; }
+    .card { max-width: 800px; margin: 0 auto; background: #fff; border: 2px solid #0d9488; border-radius: 20px; padding: 32px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+    .header { text-align: center; border-bottom: 2px dashed #cbd5e1; padding-bottom: 20px; margin-bottom: 24px; }
+    h1 { color: #0f766e; margin: 0 0 8px 0; font-size: 26px; }
+    .meta { color: #475569; font-size: 14px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    th, td { border: 1px solid #cbd5e1; padding: 12px; text-align: center; font-size: 15px; }
+    th { background: #0f766e; color: #fff; }
+    .summary { background: #fef3c7; border: 1px solid #f59e0b; padding: 16px; border-radius: 12px; font-weight: bold; text-align: center; font-size: 18px; }
+    .footer { margin-top: 30px; display: flex; justify-content: space-between; font-size: 13px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>کارنامه ارزشیابی بازی‌های آموزشی مساحت لوزی</h1>
+      <div class="meta">طراح و آموزگار: خانم افسون آقایی | دبستان پسرانه نخبگان | پایه پنجم ابتدایی | شهرستان بابلسر</div>
+    </div>
+    <p><b>نام و نام خانوادگی دانش‌آموز:</b> ${appState.studentName} &nbsp;&nbsp;|&nbsp;&nbsp; <b>تاریخ صدور:</b> ${today}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>نام بازی آموزشی</th>
+          <th>تعداد پاسخ صحیح (از ۱۰)</th>
+          <th>سوال ستاره‌دار ⭐</th>
+          <th>امتیاز کسب‌شده (از ۱۱۰)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>بازی اول: ترکاندن بادکنک‌های سه‌بعدی</td>
+          <td>${g1.correctCount}</td>
+          <td>${g1.starSolved ? 'حل شده ✅' : 'حل نشده ❌'}</td>
+          <td>${g1.score}</td>
+        </tr>
+        <tr>
+          <td>بازی دوم: مارپله سه‌بعدی ریاضی</td>
+          <td>${g2.correctCount}</td>
+          <td>${g2.starSolved ? 'حل شده ✅' : 'حل نشده ❌'}</td>
+          <td>${g2.score}</td>
+        </tr>
+        <tr>
+          <td>بازی سوم: ماشین‌بازی مسابقه‌ای سه‌بعدی</td>
+          <td>${g3.correctCount}</td>
+          <td>${g3.starSolved ? 'حل شده ✅' : 'حل نشده ❌'}</td>
+          <td>${g3.score}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="summary">
+      امتیاز کل: ${totalScore} از ۳۳۰ &nbsp;|&nbsp; درصد تسلط: ${percentage}% &nbsp;|&nbsp; ستاره‌های طلایی: ${starsCount} از ۳
+    </div>
+    <div class="footer">
+      <span>امضای آموزگار: خانم افسون آقایی</span>
+      <span>دبستان پسرانه نخبگان بابلسر</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+      const blob = new Blob([reportHTML], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Karnameh_Rhombus_${appState.studentName.replace(/\s+/g, '_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // دانلود خروجی CSV برای اکسل معلم
+    function downloadCSVReport() {
+      const g1 = appState.results[1];
+      const g2 = appState.results[2];
+      const g3 = appState.results[3];
+      const totalScore = g1.score + g2.score + g3.score;
+
+      const csvRows = [
+        ["نام دانش آموز", "طراح و معلم", "مدرسه", "امتیاز بازی بادکنک", "امتیاز بازی مارپله", "امتیاز بازی ماشین", "امتیاز کل", "ستاره بازی ۱", "ستاره بازی ۲", "ستاره بازی ۳"],
+        [appState.studentName, "خانم افسون آقایی", "دبستان پسرانه نخبگان بابلسر", g1.score, g2.score, g3.score, totalScore, g1.starSolved ? "بله" : "خیر", g2.starSolved ? "بله" : "خیر", g3.starSolved ? "بله" : "خیر"]
+      ];
+
+      const csvContent = "\uFEFF" + csvRows.map(e => e.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Scores_Rhombus_${appState.studentName.replace(/\s+/g, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
